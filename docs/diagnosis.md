@@ -1,11 +1,12 @@
 # Live speech recognition diagnosis
 
-Findings are from the checked-in source and the current data/report files.
-The existing model and report were not regenerated during this diagnosis.
+This is a snapshot of the baseline inspected before the fixes in this branch.
+Line references below point to that baseline implementation. The existing
+model and report were not regenerated during this diagnosis.
 
 ## 1. Training/serving feature and alignment mismatch
 
-**Partly confirmed.** Both the training loader and live listener call the same
+**Partly confirmed.** At baseline, both the training loader and live listener call the same
 `mfcc()` front-end (`src/features.py:36-50`, `tools/train_model.py:26-27`,
 `demo/live_demo.py:39-40,80-82`), so there is not a separate MFCC formula or a
 training-only normalization layer in the current code. That front-end converts
@@ -25,7 +26,8 @@ currently guarantee the same word position/window or recording conditions.
 
 ## 2. Speaker split and augmentation leakage
 
-**Confirmed.** `train_model.py` prefers `data/augmented` and splits the files
+**Confirmed in the baseline; the trainer now refuses this fallback.**
+`train_model.py` preferred `data/augmented` and split the files
 found there (`tools/train_model.py:84,89-106`). It only uses a speaker split
 when the number of parsed speaker IDs exceeds `test_speakers + 1`; otherwise it
 explicitly falls back to a random 20% file split. It then randomly divides the
@@ -45,7 +47,7 @@ unseen speakers.
 
 ## 3. Live windowing, smoothing, and backlog
 
-**Partly confirmed.** The current demo stride is 250 ms, not 100 ms
+**Partly confirmed.** The baseline demo stride was 250 ms, not 100 ms
 (`demo/live_demo.py:42-43`). It has no probability smoothing: each window runs
 `model.predict()` and sends that window's top label and probability onward
 (`demo/live_demo.py:80-85`). The FSM requires two qualifying label votes among
@@ -68,7 +70,8 @@ speaker result.
 
 ## 5. Empty audit log
 
-**Confirmed.** The FSM only appends audit entries when `_emit()` is called
+**Confirmed in the baseline; ignored wake attempts now emit audit entries.**
+The FSM only appended audit entries when `_emit()` was called
 (`src/intent_fsm.py:113-118`). `_silence` and `_unknown`, and any label below
 the confidence threshold, return without emitting an event (`src/intent_fsm.py:217-224`).
 After voting, an ordinary command while IDLE also returns an empty list rather
