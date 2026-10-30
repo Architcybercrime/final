@@ -33,21 +33,51 @@ def normalize(x, peak=0.7):
     return x if p < 1e-6 else x * (peak / p)
 
 
-def mfcc(wave, sr=SR):
-    """float32 waveform -> (N_MFCC, N_FRAMES) float32 feature map."""
-    x = normalize(fit_length(np.asarray(wave, dtype=np.float32)))
-    m = librosa.feature.mfcc(y=x, sr=sr, n_mfcc=N_MFCC, n_mels=N_MELS,
+def prepare(wave, sr=SR):
+    """Convert audio to the single feature representation used by all callers."""
+    x = np.asarray(wave, dtype=np.float32).reshape(-1)
+    if sr != SR:
+        x = librosa.resample(x, orig_sr=sr, target_sr=SR)
+    x = np.clip(x, -1.0, 1.0)
+    x = normalize(fit_length(x))
+    m = librosa.feature.mfcc(y=x, sr=SR, n_mfcc=N_MFCC, n_mels=N_MELS,
                              n_fft=N_FFT, hop_length=HOP)
-    # per-utterance normalisation: removes channel and loudness differences
     m = (m - m.mean()) / (m.std() + 1e-6)
     if m.shape[1] < N_FRAMES:
         m = np.pad(m, ((0, 0), (0, N_FRAMES - m.shape[1])))
     return m[:, :N_FRAMES].astype(np.float32)
 
 
-def load_mfcc(path):
+def mfcc(wave, sr=SR):
+    """Backward-compatible name for the shared feature preparation path."""
+    return prepare(wave, sr=sr)
+
+
+def load_wave(path):
+    """Load mono audio at the model's sample rate without feature extraction."""
     y, _ = librosa.load(path, sr=SR, mono=True)
-    return mfcc(y)
+    return y.astype(np.float32)
+
+
+def load_mfcc(path):
+    return prepare(load_wave(path))
+
+
+class RollingBuffer:
+    """Fixed-size float32 audio window shared by microphone and replay paths."""
+
+    def __init__(self, size=CLIP_LEN):
+        self.size = size
+        self.data = np.zeros(size, dtype=np.float32)
+
+    def push(self, block):
+        samples = np.asarray(block, dtype=np.float32).reshape(-1)
+        if len(samples) >= self.size:
+            self.data[:] = samples[-self.size:]
+        elif len(samples):
+            self.data[:-len(samples)] = self.data[len(samples):].copy()
+            self.data[-len(samples):] = samples
+        return self.data
 
 
 INPUT_SHAPE = (N_MFCC, N_FRAMES, 1)

@@ -20,6 +20,7 @@ that the relay, motor, LEDs and OLED are drawn on screen instead of wired.
 """
 
 import argparse
+from collections import deque
 import json
 import math
 import os
@@ -36,10 +37,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, 'src'))
 
-from features import mfcc, SR, CLIP_LEN, INPUT_SHAPE   # noqa: E402
+from features import prepare, RollingBuffer, SR, INPUT_SHAPE   # noqa: E402
 from intent_fsm import IntentFSM, Config               # noqa: E402
 
-STRIDE_MS = 250
+STRIDE_MS = 100
 STRIDE = SR * STRIDE_MS // 1000
 MODEL_PATH = os.path.join(ROOT, 'models', 'kws_model.keras')
 LABELS_PATH = os.path.join(ROOT, 'models', 'labels.json')
@@ -52,37 +53,89 @@ AMBER, GREEN, RED, BLUE = '#e08900', '#2ecc71', '#e74c3c', '#3498db'
 class Listener(threading.Thread):
     """Captures audio and emits (label, confidence, latency, level) at a fixed stride."""
 
-    def __init__(self, model, labels, out_q, device=None):
+    def __init__(self, model, labels, out_q, device=None, gain=1.0, dump_dir=None):
         super().__init__(daemon=True)
         self.model, self.labels, self.out_q = model, labels, out_q
         self.device = device
-        self.ring = np.zeros(CLIP_LEN, np.float32)
-        self.audio_q = queue.Queue()
+        self.gain = gain
+        self.dump_dir = dump_dir
+        self.dump_index = 0
+        self.ring = RollingBuffer()
+        self.audio_q = queue.Queue(maxsize=8)
+        self.prob_history = deque(maxlen=3)
+        import tensorflow as tf
+        self.infer = tf.function(lambda x: model(x, training=False))
         self.running = True
         self.error = None
 
     def _cb(self, indata, frames, t, status):
-        self.audio_q.put(indata[:, 0].copy())
+        block = indata[:, 0].copy()
+        try:
+            self.audio_q.put_nowait(block)
+        except queue.Full:
+            try:
+                self.audio_q.get_nowait()
+            except queue.Empty:
+                pass
+            self.audio_q.put_nowait(block)
+
+    def process_block(self, block, sample_rate=SR):
+        if sample_rate != SR:
+            import librosa
+            block = librosa.resample(block, orig_sr=sample_rate, target_sr=SR)
+        window = self.ring.push(block)
+        level = float(np.max(np.abs(block))) if len(block) else 0.0
+        t0 = time.perf_counter()
+        feat = prepare(window * self.gain)[None, ..., None]
+        probs = self.infer(feat).numpy()[0]
+        ms = (time.perf_counter() - t0) * 1000
+        self.prob_history.append(probs)
+        smooth = np.mean(self.prob_history, axis=0)
+        i = int(smooth.argmax())
+        top = np.argsort(smooth)[-3:][::-1]
+        result = (self.labels[i], float(smooth[i]), ms, level,
+                  [(self.labels[j], float(smooth[j])) for j in top])
+        self.dump_index += 1
+        if self.dump_dir and self.dump_index % 10 == 0:
+            import soundfile as sf
+            os.makedirs(self.dump_dir, exist_ok=True)
+            sf.write(os.path.join(self.dump_dir,
+                                  f'window_{self.dump_index:06d}.wav'),
+                     window, SR)
+        return result
 
     def run(self):
         try:
-            with sd.InputStream(samplerate=SR, channels=1, dtype='float32',
-                                blocksize=STRIDE, device=self.device,
+            try:
+                sd.check_input_settings(device=self.device, samplerate=SR, channels=1)
+                stream_rate = SR
+            except sd.PortAudioError:
+                info = sd.query_devices(self.device, 'input')
+                stream_rate = int(info['default_samplerate'])
+                print(f'16 kHz unavailable; capturing at {stream_rate} Hz and resampling')
+            with sd.InputStream(samplerate=stream_rate, channels=1, dtype='float32',
+                                blocksize=max(1, stream_rate * STRIDE_MS // 1000),
+                                device=self.device,
                                 callback=self._cb):
                 while self.running:
                     try:
                         block = self.audio_q.get(timeout=0.5)
                     except queue.Empty:
                         continue
-                    n = len(block)
-                    self.ring = np.concatenate([self.ring[n:], block])
-                    level = float(np.max(np.abs(block)))
-                    t0 = time.perf_counter()
-                    feat = mfcc(self.ring)[None, ..., None]
-                    probs = self.model.predict(feat, verbose=0)[0]
-                    ms = (time.perf_counter() - t0) * 1000
-                    i = int(probs.argmax())
-                    self.out_q.put((self.labels[i], float(probs[i]), ms, level))
+                    while True:
+                        try:
+                            block = self.audio_q.get_nowait()
+                        except queue.Empty:
+                            break
+                    result = self.process_block(block, stream_rate)
+                    try:
+                        self.out_q.put_nowait(result)
+                    except queue.Full:
+                        try:
+                            self.out_q.get_nowait()
+                        except queue.Empty:
+                            pass
+                        self.out_q.put_nowait(result)
         except Exception as e:                      # surfaced in the UI, not swallowed
             self.error = str(e)
             self.running = False
@@ -141,6 +194,9 @@ class App:
         self.conf_txt = tk.Label(hf, text='confidence 0.00', bg=PANEL, fg=DIM,
                                  font=('Consolas', 9), anchor='w')
         self.conf_txt.pack(fill='x', padx=10, pady=(0, 2))
+        self.top3 = tk.Label(hf, text='top 3: —', bg=PANEL, fg=DIM,
+                             font=('Consolas', 8), anchor='w')
+        self.top3.pack(fill='x', padx=10, pady=(0, 2))
 
         # ---- mic level meter: tells you instantly if the mic is too quiet
         tk.Label(hf, text='MIC LEVEL', bg=PANEL, fg=DIM,
@@ -249,7 +305,7 @@ class App:
 
         drained = 0
         while not self.q.empty() and drained < 6:
-            label, conf, ms, level = self.q.get()
+            label, conf, ms, level, top3 = self.q.get()
             self.latencies.append(ms)
             self.level = level
             drained += 1
@@ -258,6 +314,8 @@ class App:
             self.conf_txt.config(text=f'confidence {conf:.2f}   \u00b7   threshold '
                                       f'{self.fsm.cfg.conf_threshold:.2f}   \u00b7   '
                                       f'inference {ms:.0f} ms')
+            self.top3.config(text='top 3: ' + '  |  '.join(
+                f'{name} {score:.2f}' for name, score in top3))
             self.render_events(self.fsm.feed(label, conf, self.now()))
 
         self.draw_level()
@@ -338,6 +396,10 @@ def main():
     ap.add_argument('--threshold', type=float, default=0.85,
                     help='confidence threshold; lower it if the model is under-trained')
     ap.add_argument('--device', type=int, default=None, help='input device index')
+    ap.add_argument('--gain', type=float, default=1.0,
+                    help='linear microphone gain before shared preprocessing')
+    ap.add_argument('--dump', metavar='DIR',
+                    help='save one-second live windows to this directory')
     ap.add_argument('--list-devices', action='store_true')
     args = ap.parse_args()
 
@@ -352,14 +414,13 @@ def main():
     print('loading model...')
     from tensorflow import keras
     model = keras.models.load_model(MODEL_PATH)
-    # Keras 3 does not reliably expose model.input_shape, so use the known
-    # feature shape from features.py instead.
-    model.predict(np.zeros((1,) + INPUT_SHAPE, np.float32), verbose=0)
     print(f'ready - threshold {args.threshold:.2f}, {len(labels)} classes')
 
-    q = queue.Queue()
+    q = queue.Queue(maxsize=4)
     fsm = IntentFSM(cfg=Config(conf_threshold=args.threshold))
-    listener = Listener(model, labels, q, device=args.device)
+    listener = Listener(model, labels, q, device=args.device,
+                        gain=args.gain, dump_dir=args.dump)
+    listener.infer(np.zeros((1,) + INPUT_SHAPE, np.float32))
     listener.start()
 
     root = tk.Tk()

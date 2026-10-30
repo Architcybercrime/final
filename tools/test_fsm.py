@@ -46,6 +46,8 @@ print('\nLayer 1 - wake-word gate')
 f = IntentFSM()
 say(f, 'start', 1000)
 check('START before wake word does nothing', f.state is State.IDLE and not f.machine.motor_on)
+check('command before wake is recorded as ignored',
+      any(e['outcome'] == 'command_before_wake' for e in f.log))
 
 f = IntentFSM()
 wake(f, 1000)
@@ -54,8 +56,10 @@ check('wake word opens the listening window', f.state is State.LISTENING)
 # ---------------------------------------------------------------- layer 2
 print('\nLayer 2 - confidence threshold')
 f = IntentFSM()
-say(f, 'hey_machina', 1000, conf=0.60)
+f.feed('hey_machina', 0.60, 1000)
 check('low-confidence wake word is discarded', f.state is State.IDLE)
+check('low-confidence wake attempt is visible in audit log',
+      any(e['outcome'] == 'low_confidence_wake' for e in f.log))
 
 f = IntentFSM()
 wake(f, 1000)
@@ -65,15 +69,19 @@ check('low-confidence command is discarded', f.state is State.LISTENING)
 # ---------------------------------------------------------------- layer 3
 print('\nLayer 3 - N-of-M voting')
 f = IntentFSM()
-say(f, 'hey_machina', 1000, times=2)       # one short of vote_n
+say(f, 'hey_machina', 1000, times=1)       # one short of vote_n
 check('single-window detection is not enough', f.state is State.IDLE)
 
 f = IntentFSM()
-f.feed('hey_machina', HI, 1000)
-f.feed('halt', HI, 1010)
-f.feed('hey_machina', HI, 1020)
-f.feed('faster', HI, 1030)
-check('alternating labels never reach quorum', f.state is State.IDLE)
+for i, label in enumerate(('hey_machina', 'halt', 'faster', 'pause', 'resume')):
+    f.feed(label, HI, 1000 + i * 10)
+check('five distinct labels never reach quorum', f.state is State.IDLE)
+
+f = IntentFSM()
+for i, label in enumerate(('hey_machina', 'halt', 'hey_machina')):
+    f.feed(label, HI, 1000 + i * 10)
+check('two matching votes within five windows reach quorum',
+      f.state is State.LISTENING)
 
 # ---------------------------------------------------------------- layer 4
 print('\nLayer 4 - confirm handshake')

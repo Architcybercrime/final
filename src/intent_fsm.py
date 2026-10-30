@@ -19,6 +19,7 @@ Seven defence layers between a sound and a moving machine:
 from collections import deque
 from dataclasses import dataclass, field
 from enum import Enum
+import logging
 
 # ---------------------------------------------------------------- vocabulary
 WAKE = 'hey_machina'
@@ -32,6 +33,7 @@ COMMANDS = ['start', 'halt', 'pause', 'resume',
 REQUIRES_CONFIRM = {'start', 'resume'}
 # commands refused while the guard door reads open
 BLOCKED_BY_INTERLOCK = {'start', 'resume', 'faster'}
+_LOGGER = logging.getLogger(__name__)
 
 
 class State(Enum):
@@ -221,11 +223,17 @@ class IntentFSM:
         # layer 2: confidence threshold
         if confidence < self.cfg.conf_threshold:
             self.votes.append(None)
+            if label == WAKE:
+                _LOGGER.debug('ignored low-confidence wake attempt: %.3f', confidence)
+                out.append(self._emit(Event('ignored', label, 'Wake confidence below threshold',
+                                            None, confidence, 'low_confidence_wake'), now_ms))
             return out
 
         # layer 3: N-of-M voting
         self.votes.append(label)
         if self.votes.count(label) < self.cfg.vote_n:
+            if label == WAKE:
+                _LOGGER.debug('wake candidate awaiting vote quorum: %.3f', confidence)
             return out
 
         return out + self._dispatch(label, confidence, now_ms)
@@ -239,7 +247,9 @@ class IntentFSM:
                 self.votes.clear()
                 return [self._emit(Event('state', WAKE, 'Listening...',
                                          Tone.PROMPT, conf, 'wake'), now_ms)]
-            return []   # commands are simply not heard before the wake word
+            _LOGGER.debug('ignored command before wake word: %s (%.3f)', label, conf)
+            return [self._emit(Event('ignored', label, 'Command ignored before wake word',
+                                     None, conf, 'command_before_wake'), now_ms)]
 
         if self.state is State.LISTENING:
             if label == WAKE:

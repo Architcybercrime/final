@@ -1,0 +1,92 @@
+[
+  {
+    "t": 1100,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.544,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 1200,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.753,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 1300,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.689,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 1400,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.659,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 1500,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.694,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 1600,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.72,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 1700,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.616,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 1800,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.579,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 1900,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.499,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 2000,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.447,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  }
+]
