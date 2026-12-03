@@ -13,3 +13,4 @@ models/*.keras
 
 *.bak
 .vscode/
+metadata.json/metadata.json
