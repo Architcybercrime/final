@@ -88,3 +88,23 @@ speaker-disjoint evaluation needs at least three genuinely distinct recorded
 speakers, and more are preferable; the false-accept target also needs
 speech-containing and speech-free background recordings. No synthetic
 replacement data or new test metrics are used here.
+
+
+---
+
+## Addendum (software pass, 3 Dec 2026): further findings and what was done
+
+Found while tracing the code against the built rig. None of these were measured on hardware.
+
+| # | Finding | Status |
+|---|---|---|
+| 6 | `intent_fsm.Config.vote_n` had drifted to **2** (spec, firmware `config.h` and the 31 tests say 3) - a weaker safety gate; 2 of the 31 tests failed | fixed (3); `tests/test_config_sync.py` now guards it |
+| 7 | Overlapping 1 s windows re-hear the word just spoken (e.g. `start`) right after the confirm prompt; the FSM counted it as "not CONFIRM" and rejected -> cooldown | fixed (echo ignored; any *other* word still rejects) |
+| 8 | An ignored command-before-wake kept its votes, so one utterance produced a burst of identical audit lines | fixed (votes cleared, 1 s throttle) |
+| 9 | `_noise` recordings gave one centre-cropped window per file and, because they carry a speaker-style filename, a whole noise file could land in a single split | fixed (non-overlapping windows, contiguous blocks, leakage self-check) |
+| 10 | No augmentation at all in the speaker-disjoint trainer (small data stays small) | added, train split only, after splitting |
+| 11 | Report lacked precision, false-accept / wrong-command / false-reject counts, split counts, before/after | added (`report.json`, `split_manifest.json`) |
+| 12 | `live_demo_hw.py` still used the old `Listener(model, ...)` signature | ported to shared `load_infer()` |
+| 13 | ESP32 `WDOG` event and a silent serial link were ignored by the laptop (UI said "running" while the motor was off) | fixed (`hardware_fault`, link timeout) |
+| 14 | `config.h` described the abandoned ESP32-S3 plan (wrong pins, 921600 baud, stereo mics) | rewritten for the classic ESP32 rig, enforced by test |
+| 15 | Peak-normalising each window (`features.normalize`) makes a very quiet room look like loud noise, which is a plausible cause of silence/unknown confusion. **Not changed**: altering it invalidates the trained model and train/live parity | open - decide after new data |

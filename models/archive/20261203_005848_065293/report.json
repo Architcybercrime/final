@@ -1,0 +1,226 @@
+{
+  "test_accuracy": 0.40512820512820513,
+  "n_clips": 2041,
+  "speakers": [
+    "kushagra",
+    "nalin",
+    "pawan",
+    "sahil",
+    "uday"
+  ],
+  "train_speakers": [
+    "pawan",
+    "sahil",
+    "uday"
+  ],
+  "validation_speakers": [
+    "nalin"
+  ],
+  "held_out": [
+    "kushagra"
+  ],
+  "per_class": {
+    "_silence": {
+      "support": 1,
+      "recall": 1.0
+    },
+    "_unknown": {
+      "support": 36,
+      "recall": 0.4167
+    },
+    "cancel": {
+      "support": 40,
+      "recall": 0.325
+    },
+    "confirm": {
+      "support": 39,
+      "recall": 0.0
+    },
+    "faster": {
+      "support": 38,
+      "recall": 0.3684
+    },
+    "halt": {
+      "support": 39,
+      "recall": 0.6923
+    },
+    "hey_machina": {
+      "support": 39,
+      "recall": 0.6923
+    },
+    "pause": {
+      "support": 40,
+      "recall": 0.75
+    },
+    "resume": {
+      "support": 40,
+      "recall": 0.0
+    },
+    "slower": {
+      "support": 40,
+      "recall": 0.175
+    },
+    "start": {
+      "support": 38,
+      "recall": 0.6316
+    }
+  },
+  "confusion_matrix": [
+    [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      15,
+      0,
+      0,
+      1,
+      2,
+      10,
+      3,
+      0,
+      0,
+      5
+    ],
+    [
+      0,
+      10,
+      13,
+      0,
+      1,
+      1,
+      15,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      8,
+      0,
+      0,
+      2,
+      0,
+      10,
+      18,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      14,
+      1,
+      8,
+      13,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      2,
+      0,
+      0,
+      1,
+      27,
+      2,
+      3,
+      0,
+      0,
+      4
+    ],
+    [
+      0,
+      6,
+      0,
+      0,
+      0,
+      3,
+      27,
+      1,
+      2,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      0,
+      6,
+      1,
+      30,
+      0,
+      0,
+      2
+    ],
+    [
+      0,
+      22,
+      0,
+      0,
+      0,
+      2,
+      15,
+      0,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      3,
+      0,
+      0,
+      0,
+      0,
+      7,
+      21,
+      0,
+      7,
+      2
+    ],
+    [
+      0,
+      3,
+      0,
+      0,
+      1,
+      0,
+      1,
+      9,
+      0,
+      0,
+      24
+    ]
+  ],
+  "labels": [
+    "_silence",
+    "_unknown",
+    "cancel",
+    "confirm",
+    "faster",
+    "halt",
+    "hey_machina",
+    "pause",
+    "resume",
+    "slower",
+    "start"
+  ]
+}

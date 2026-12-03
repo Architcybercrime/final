@@ -1,72 +1,67 @@
-// config.h — single source of truth for pins, thresholds and timings.
-// Target: ESP32-S3-DevKitC-1 N16R8 (16 MB flash / 8 MB PSRAM).
+// config.h - single source of truth for pins, thresholds and timings.
+// Target: ESP32 DevKit V1 (classic ESP32). The earlier ESP32-S3 plan is retired.
 //
-// Reserved on N16R8, do not use: GPIO 19/20 (USB), 26-32 (flash),
-// 33-37 (octal PSRAM). GPIO 0 and 45/46 are strapping pins.
+// STATUS: edge_actuator.ino currently carries its own copy of the pin and duty
+// constants (it is the actuator firmware; recognition runs on the laptop).
+// tests/test_config_sync.py parses BOTH files and src/intent_fsm.py and fails if
+// pins, duty table, vote count, threshold or timings drift apart.
+//
+// Pins 0/2/5/12/15 are strapping pins and are deliberately unused.
 
 #pragma once
 
 // ---------------------------------------------------------------- AUDIO
-// Two INMP441 share one I2S bus. Mic A: L/R -> GND (left channel).
-// Mic B: L/R -> 3V3 (right channel). Both DOUT tie to the same SD line.
-#define I2S_SCK_PIN        4    // BCLK
-#define I2S_WS_PIN         5    // LRCL / word select
-#define I2S_SD_PIN         6    // DOUT from mics -> ESP32 input
-
+// Recognition runs on the laptop microphone today (16 kHz mono, 1 s window).
+// INMP441 is NOT wired yet; these pins are the reserved plan for it.
 #define SAMPLE_RATE        16000
-#define I2S_BITS           32   // INMP441 is 24-bit left-aligned in 32-bit slot
-#define INMP441_SHIFT      11   // >> 11 to get int16. NOT 8 — classic bug.
-#define AUDIO_CHANNELS     2    // stereo capture, averaged in software
+#define WINDOW_MS          1000
+#define STRIDE_MS           100   // laptop demo hop (live_demo.py --stride-ms)
+#define I2S_SCK_PIN         26    // BCLK  (planned)
+#define I2S_WS_PIN          25    // LRCL  (planned)
+#define I2S_SD_PIN          34    // DOUT  (planned, input-only pin)
+#define INMP441_SHIFT       11    // >> 11 to get int16, NOT 8
 
-#define WINDOW_MS          1000 // classifier input length
-#define STRIDE_MS          250  // run inference every 250 ms
-#define RING_BUFFER_MS     3000 // must be >= CMD_WINDOW_MS
-
-// ---------------------------------------------------------------- RELAYS
-// Most 5 V opto relay modules are ACTIVE LOW: digitalWrite(LOW) energises.
+// ---------------------------------------------------------------- RELAY (verified)
+// Active LOW module: GPIO LOW energises K1. Power path: adapter+ -> K1 COM,
+// K1 NO -> L298N 12V. K1 NC stays empty. Relay is cut FIRST on every stop.
 #define RELAY_ACTIVE_LOW   1
-#define RELAY_1_PIN        10   // motor enable
-#define RELAY_2_PIN        11   // direction
-#define RELAY_3_PIN        12   // spare
-#define RELAY_4_PIN        13   // spare
+#define RELAY_1_PIN        32
 
 // ---------------------------------------------------------------- MOTOR (L298N)
+// NOTE: the firmware names these IN1/IN2/ENA. On the built rig the same three
+// GPIOs are wired to the L298N header pins IN3 / IN4 / ENB (motor on OUT3/OUT4).
 #define MOTOR_IN1_PIN      16
 #define MOTOR_IN2_PIN      17
-#define MOTOR_ENA_PIN      18   // PWM speed
-#define MOTOR_PWM_CH       0
-#define MOTOR_PWM_FREQ     1000
+#define MOTOR_ENA_PIN      27   // PWM speed
+#define MOTOR_PWM_FREQ     2000
 #define MOTOR_PWM_BITS     8
 
 #define SPEED_MIN          1
 #define SPEED_MAX          5
 #define SPEED_DEFAULT      3
-// duty cycle per speed step (index 0 unused)
+// duty cycle per speed step (index 0 = stopped)
 #define SPEED_DUTY_TABLE   {0, 90, 130, 165, 205, 255}
 
 // ---------------------------------------------------------------- FEEDBACK
-#define BUZZER_PIN         14
-#define LED_READY_PIN      21   // green  - idle, armed
-#define LED_LISTEN_PIN      1   // blue   - wake detected, listening
-#define LED_FAULT_PIN       2   // red    - rejected / lockout
-#define OLED_SDA_PIN        8
-#define OLED_SCL_PIN        9
+#define BUZZER_PIN         23
+#define LED_R_PIN          18
+#define LED_G_PIN          19
+#define LED_B_PIN          33
+#define OLED_SDA_PIN       21
+#define OLED_SCL_PIN       22
 #define OLED_ADDR          0x3C
 
-#define TONE_ACCEPT_HZ     1200 // rising  = accepted
-#define TONE_REJECT_HZ      400 // falling = rejected
-#define TONE_LOCKOUT_HZ     250 // triple  = lockout
-
 // ---------------------------------------------------------------- SAFETY IN
-// Both wired normally-closed to GND with INPUT_PULLUP.
-// Reading LOW  = circuit intact = SAFE.
-// Reading HIGH = circuit broken = TRIPPED (also catches a cut wire).
-#define ESTOP_PIN          15
-#define INTERLOCK_PIN       7   // guard door
-#define BTN_RESET_PIN       3
+// Demo deviation: the tactile E-stop is normally OPEN (pressed = tripped), so a
+// cut wire does NOT trip it. A production build uses a normally-closed latching
+// button. Guard: wire to GND = closed, pulled out = OPEN.
+#define ESTOP_PIN           4
+#define BTN_RESET_PIN      14
+#define GUARD_PIN          13
 
 // ---------------------------------------------------------------- DECISION
-#define CONF_THRESHOLD     0.85f  // reject softmax below this
+// Mirrors src/intent_fsm.py Config exactly (enforced by tests).
+#define CONF_THRESHOLD     0.85f  // FSM default. Demo may pass --threshold lower; see README.
 #define VOTE_N             3      // need N agreeing windows
 #define VOTE_M             5      // out of the last M windows
 #define CMD_WINDOW_MS      3000   // listening window opened by wake word
@@ -76,12 +71,13 @@
 #define COOLDOWN_MS        10000  // anti-babble mute period
 
 // ---------------------------------------------------------------- SYSTEM
-#define WATCHDOG_TIMEOUT_S 5
-#define SERIAL_BAUD        921600
-#define LOG_LEVEL          2      // 0=off 1=err 2=info 3=debug
+#define SERIAL_BAUD        115200
+#define HOST_WATCHDOG_MS   1500   // motor stops if the laptop is silent this long
 
 // ---------------------------------------------------------------- CLASSES
-// Order MUST match the Edge Impulse model output order exactly.
+// Names only: today the laptop FSM works on label NAMES from models/labels.json
+// (alphabetical), so no index coupling exists. If recognition ever moves on-device,
+// this enum order MUST be generated from labels.json, not hand-kept.
 enum CommandId {
   CMD_START = 0,
   CMD_HALT,

@@ -1,26 +1,39 @@
 """
-live_demo.py — the full system running on a laptop, no hardware required.
+live_demo.py - the full system on a laptop, no hardware required.
 
-    microphone -> MFCC -> trained model -> safety FSM -> simulated machine
+    microphone -> MFCC -> trained model -> posterior smoothing -> safety FSM -> simulated machine
 
 Run:
     python demo/live_demo.py
-    python demo/live_demo.py --threshold 0.70     # looser, for a weak model
     python demo/live_demo.py --list-devices
     python demo/live_demo.py --device 2
+    python demo/live_demo.py --threshold 0.6 --gain 2.0
+    python demo/live_demo.py --dump demo_clips      # save what the model heard, as wav
 
 Keyboard (click the window first):
     E   toggle the hardwired EMERGENCY STOP
     G   toggle the guard-door interlock
-    R   manual reset after lockout
+    R   manual reset after lockout (refused while E-stop is engaged)
+    W   push-to-talk wake (only with --ptt; never overrides E-stop/lockout)
     Q   quit
 
-This is the same logic that will run on the ESP32-S3. The only difference is
-that the relay, motor, LEDs and OLED are drawn on screen instead of wired.
+What changed vs the first version (why "it hears me but never reacts"):
+  * The FSM only saw ONE window at >= 0.85 confidence. A spoken word crosses the
+    1 s window at a different offset every time, so confidence peaks for a moment
+    and the gate usually never opened. Now: 100 ms stride + smoothing over the
+    last few windows (average of probabilities), default threshold 0.70.
+  * model.predict() per window has large fixed overhead and the audio queue could
+    back up, so you were classifying audio that was already seconds old.
+    Now: direct model call (tf.function) and the backlog is drained every cycle.
+  * The mic may not support 16 kHz. Now falls back to the device rate and resamples.
+  * Optional --gain / --norm to match how the TRAINING clips were scaled.
+    (The real fix is for features.py to own normalisation so train and demo share it.)
+  * The UI always shows the raw top-3 guesses (even below threshold) so you can see
+    what the model thinks, and --dump saves the audio the model heard.
 """
 
 import argparse
-from collections import deque
+import collections
 import json
 import math
 import os
@@ -29,6 +42,7 @@ import sys
 import threading
 import time
 import tkinter as tk
+import wave
 
 import numpy as np
 import sounddevice as sd
@@ -37,113 +51,132 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, 'src'))
 
-from features import prepare, RollingBuffer, SR, INPUT_SHAPE   # noqa: E402
+from features import mfcc, SR, CLIP_LEN, INPUT_SHAPE   # noqa: E402
 from intent_fsm import IntentFSM, Config               # noqa: E402
+from display import describe_heard, describe_outcome   # noqa: E402
 
-STRIDE_MS = 100
-STRIDE = SR * STRIDE_MS // 1000
 MODEL_PATH = os.path.join(ROOT, 'models', 'kws_model.keras')
 LABELS_PATH = os.path.join(ROOT, 'models', 'labels.json')
+BACKGROUND = ('_silence', '_unknown')
 
 BG, PANEL, FG, DIM = '#11181d', '#1b252c', '#eef3f6', '#7d8f9b'
 AMBER, GREEN, RED, BLUE = '#e08900', '#2ecc71', '#e74c3c', '#3498db'
 
 
 # ------------------------------------------------------------------ audio
-class Listener(threading.Thread):
-    """Captures audio and emits (label, confidence, latency, level) at a fixed stride."""
+def resample(x, src, dst):
+    if src == dst:
+        return x
+    try:
+        from scipy.signal import resample_poly
+        g = math.gcd(int(src), int(dst))
+        return resample_poly(x, int(dst) // g, int(src) // g).astype(np.float32)
+    except Exception:
+        n = max(1, int(round(len(x) * dst / src)))
+        return np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x).astype(np.float32)
 
-    def __init__(self, model, labels, out_q, device=None, gain=1.0, dump_dir=None):
+
+class Listener(threading.Thread):
+    """Captures audio, classifies the last 1 s every stride, emits smoothed results.
+
+    out_q items: (label, confidence, latency_ms, mic_level, top3)
+    """
+
+    def __init__(self, infer, labels, out_q, device=None, gain=1.0, norm='none',
+                 stride_ms=100, smooth=3, dump_dir=None):
         super().__init__(daemon=True)
-        self.model, self.labels, self.out_q = model, labels, out_q
-        self.device = device
-        self.gain = gain
-        self.dump_dir = dump_dir
-        self.dump_index = 0
-        self.ring = RollingBuffer()
-        self.audio_q = queue.Queue(maxsize=8)
-        self.prob_history = deque(maxlen=3)
-        import tensorflow as tf
-        self.infer = tf.function(lambda x: model(x, training=False))
+        self.infer, self.labels, self.out_q = infer, labels, out_q
+        self.device, self.gain, self.norm = device, gain, norm
+        self.stride_ms, self.dump_dir = stride_ms, dump_dir
+        self.ring = np.zeros(CLIP_LEN, np.float32)
+        self.hist = collections.deque(maxlen=max(1, smooth))
+        self.audio_q = queue.Queue()
         self.running = True
         self.error = None
+        self.dropped = 0
+        self._last_dump = 0.0
+
+    # --- device / stream
+    def _pick_rate(self):
+        for rate in (SR, int(sd.query_devices(self.device, 'input')['default_samplerate'])):
+            try:
+                sd.check_input_settings(device=self.device, samplerate=rate, channels=1)
+                return rate
+            except Exception:
+                continue
+        raise RuntimeError('input device supports neither 16 kHz nor its default rate')
 
     def _cb(self, indata, frames, t, status):
-        block = indata[:, 0].copy()
-        try:
-            self.audio_q.put_nowait(block)
-        except queue.Full:
-            try:
-                self.audio_q.get_nowait()
-            except queue.Empty:
-                pass
-            self.audio_q.put_nowait(block)
+        if status:
+            self.dropped += 1
+        self.audio_q.put(indata[:, 0].copy())
 
-    def process_block(self, block, sample_rate=SR):
-        if sample_rate != SR:
-            import librosa
-            block = librosa.resample(block, orig_sr=sample_rate, target_sr=SR)
-        window = self.ring.push(block)
-        level = float(np.max(np.abs(block))) if len(block) else 0.0
-        t0 = time.perf_counter()
-        feat = prepare(window * self.gain)[None, ..., None]
-        probs = self.infer(feat).numpy()[0]
-        ms = (time.perf_counter() - t0) * 1000
-        self.prob_history.append(probs)
-        smooth = np.mean(self.prob_history, axis=0)
-        i = int(smooth.argmax())
-        top = np.argsort(smooth)[-3:][::-1]
-        result = (self.labels[i], float(smooth[i]), ms, level,
-                  [(self.labels[j], float(smooth[j])) for j in top])
-        self.dump_index += 1
-        if self.dump_dir and self.dump_index % 10 == 0:
-            import soundfile as sf
-            os.makedirs(self.dump_dir, exist_ok=True)
-            sf.write(os.path.join(self.dump_dir,
-                                  f'window_{self.dump_index:06d}.wav'),
-                     window, SR)
-        return result
+    # --- signal path (keep identical to training: see features.py)
+    def _prep(self, x):
+        x = x * self.gain
+        if self.norm == 'peak':
+            x = x / max(float(np.max(np.abs(x))), 1e-3) * 0.9
+        elif self.norm == 'rms':
+            x = x / max(float(np.sqrt(np.mean(x ** 2))), 1e-4) * 0.1
+        return np.clip(x, -1.0, 1.0).astype(np.float32)
+
+    def _dump(self, window, label, conf):
+        if not self.dump_dir or time.time() - self._last_dump < 1.0:
+            return
+        if label in BACKGROUND or conf < 0.30:
+            return
+        self._last_dump = time.time()
+        os.makedirs(self.dump_dir, exist_ok=True)
+        path = os.path.join(self.dump_dir, f'{time.strftime("%H%M%S")}_{label}_{conf:.2f}.wav')
+        with wave.open(path, 'wb') as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+            w.writeframes((np.clip(window, -1, 1) * 32767).astype('<i2').tobytes())
 
     def run(self):
         try:
-            try:
-                sd.check_input_settings(device=self.device, samplerate=SR, channels=1)
-                stream_rate = SR
-            except sd.PortAudioError:
-                info = sd.query_devices(self.device, 'input')
-                stream_rate = int(info['default_samplerate'])
-                print(f'16 kHz unavailable; capturing at {stream_rate} Hz and resampling')
-            with sd.InputStream(samplerate=stream_rate, channels=1, dtype='float32',
-                                blocksize=max(1, stream_rate * STRIDE_MS // 1000),
-                                device=self.device,
+            rate = self._pick_rate()
+            blocksize = rate * self.stride_ms // 1000
+            with sd.InputStream(samplerate=rate, channels=1, dtype='float32',
+                                blocksize=blocksize, device=self.device,
                                 callback=self._cb):
                 while self.running:
                     try:
-                        block = self.audio_q.get(timeout=0.5)
+                        blocks = [self.audio_q.get(timeout=0.5)]
                     except queue.Empty:
                         continue
+                    # drain any backlog so we always classify the NEWEST audio
                     while True:
                         try:
-                            block = self.audio_q.get_nowait()
+                            blocks.append(self.audio_q.get_nowait())
                         except queue.Empty:
                             break
-                    result = self.process_block(block, stream_rate)
-                    try:
-                        self.out_q.put_nowait(result)
-                    except queue.Full:
-                        try:
-                            self.out_q.get_nowait()
-                        except queue.Empty:
-                            pass
-                        self.out_q.put_nowait(result)
+                    new = resample(np.concatenate(blocks), rate, SR)
+                    new = new[-CLIP_LEN:]
+                    n = len(new)
+                    self.ring = np.concatenate([self.ring[n:], new])
+                    level = float(np.max(np.abs(new))) * self.gain
+
+                    t0 = time.perf_counter()
+                    window = self._prep(self.ring)
+                    feat = mfcc(window)[None, ..., None].astype(np.float32)
+                    probs = np.asarray(self.infer(feat))[0]
+                    ms = (time.perf_counter() - t0) * 1000
+
+                    self.hist.append(probs)
+                    sm = np.mean(self.hist, axis=0)
+                    i = int(sm.argmax())
+                    top3 = [(self.labels[j], float(sm[j])) for j in np.argsort(sm)[::-1][:3]]
+                    self._dump(window, self.labels[i], float(sm[i]))
+                    self.out_q.put((self.labels[i], float(sm[i]), ms, level, top3))
         except Exception as e:                      # surfaced in the UI, not swallowed
-            self.error = str(e)
+            self.error = f'{type(e).__name__}: {e}'
             self.running = False
 
 
 # ------------------------------------------------------------------ ui
 class App:
-    def __init__(self, root, fsm, q, listener):
+    def __init__(self, root, fsm, q, listener, ptt=False):
+        self.ptt = ptt
         self.fsm, self.q, self.listener = fsm, q, listener
         self.t0 = time.time()
         self.latencies = []
@@ -152,26 +185,23 @@ class App:
 
         root.title('Edge Voice Assistant - live demo')
         root.configure(bg=BG)
-        root.geometry('1000x660')
+        root.geometry('1000x700')
         self.root = root
 
         tk.Label(root, text='AI SPEECH-GUIDED EDGE VOICE ASSISTANT', bg=BG, fg=AMBER,
                  font=('Consolas', 11, 'bold')).pack(pady=(14, 0))
-        tk.Label(root, text='offline  \u00b7  on-device  \u00b7  no network in the signal path',
+        tk.Label(root, text='offline  ·  on-device  ·  no network in the signal path',
                  bg=BG, fg=DIM, font=('Consolas', 9)).pack()
 
         body = tk.Frame(root, bg=BG); body.pack(fill='both', expand=True, padx=16, pady=12)
         left = tk.Frame(body, bg=BG); left.pack(side='left', fill='both', expand=True)
         right = tk.Frame(body, bg=BG); right.pack(side='right', fill='both', padx=(14, 0))
 
-        # ---- state banner
         self.state_lbl = tk.Label(left, text='IDLE', bg=PANEL, fg=FG,
                                   font=('Consolas', 26, 'bold'), pady=14)
         self.state_lbl.pack(fill='x')
 
-        # ---- OLED mock
-        oled = tk.Frame(left, bg='#04131a', highlightbackground='#2b3942',
-                        highlightthickness=1)
+        oled = tk.Frame(left, bg='#04131a', highlightbackground='#2b3942', highlightthickness=1)
         oled.pack(fill='x', pady=10)
         tk.Label(oled, text='OLED', bg='#04131a', fg=DIM,
                  font=('Consolas', 8)).pack(anchor='w', padx=8, pady=(5, 0))
@@ -182,29 +212,29 @@ class App:
                               font=('Consolas', 11), anchor='w')
         self.oled2.pack(fill='x', padx=8, pady=(0, 8))
 
-        # ---- heard
         hf = tk.Frame(left, bg=PANEL); hf.pack(fill='x', pady=(0, 10))
-        tk.Label(hf, text='HEARD', bg=PANEL, fg=DIM,
+        tk.Label(hf, text='HEARD  (display only - never triggers hardware; grey = uncertain)', bg=PANEL, fg=DIM,
                  font=('Consolas', 8)).pack(anchor='w', padx=10, pady=(6, 0))
-        self.heard = tk.Label(hf, text='\u2014', bg=PANEL, fg=FG,
+        self.heard = tk.Label(hf, text='—', bg=PANEL, fg=FG,
                               font=('Consolas', 17, 'bold'), anchor='w')
         self.heard.pack(fill='x', padx=10)
+        self.outcome = tk.Label(hf, text='Outcome: -', bg=PANEL, fg=DIM,
+                                font=('Consolas', 12, 'bold'), anchor='w', wraplength=520,
+                                justify='left')
+        self.outcome.pack(fill='x', padx=10, pady=(2, 0))
         self.conf_c = tk.Canvas(hf, height=12, bg='#243039', highlightthickness=0)
         self.conf_c.pack(fill='x', padx=10, pady=(4, 4))
         self.conf_txt = tk.Label(hf, text='confidence 0.00', bg=PANEL, fg=DIM,
                                  font=('Consolas', 9), anchor='w')
-        self.conf_txt.pack(fill='x', padx=10, pady=(0, 2))
-        self.top3 = tk.Label(hf, text='top 3: —', bg=PANEL, fg=DIM,
-                             font=('Consolas', 8), anchor='w')
-        self.top3.pack(fill='x', padx=10, pady=(0, 2))
+        self.conf_txt.pack(fill='x', padx=10)
+        self.top3_txt = tk.Label(hf, text='', bg=PANEL, fg=DIM, font=('Consolas', 9), anchor='w')
+        self.top3_txt.pack(fill='x', padx=10, pady=(0, 2))
 
-        # ---- mic level meter: tells you instantly if the mic is too quiet
-        tk.Label(hf, text='MIC LEVEL', bg=PANEL, fg=DIM,
-                 font=('Consolas', 8)).pack(anchor='w', padx=10)
+        tk.Label(hf, text='MIC LEVEL  (red = too quiet, raise --gain or move closer)', bg=PANEL,
+                 fg=DIM, font=('Consolas', 8)).pack(anchor='w', padx=10)
         self.level_c = tk.Canvas(hf, height=8, bg='#243039', highlightthickness=0)
         self.level_c.pack(fill='x', padx=10, pady=(2, 8))
 
-        # ---- machine outputs
         mf = tk.Frame(left, bg=PANEL); mf.pack(fill='x')
         tk.Label(mf, text='MACHINE OUTPUTS', bg=PANEL, fg=DIM,
                  font=('Consolas', 8)).pack(anchor='w', padx=10, pady=(6, 2))
@@ -222,7 +252,6 @@ class App:
         self.led_c.pack(anchor='w')
         self.angle = 0.0
 
-        # ---- right column: safety + log
         sf = tk.Frame(right, bg=PANEL, width=330); sf.pack(fill='x')
         tk.Label(sf, text='SAFETY INPUTS  (hardwired)', bg=PANEL, fg=DIM,
                  font=('Consolas', 8)).pack(anchor='w', padx=10, pady=(6, 2))
@@ -241,7 +270,7 @@ class App:
         self.log = tk.Text(lf, bg='#121b21', fg=FG, font=('Consolas', 9), width=42,
                            height=18, bd=0, highlightthickness=0, wrap='word')
         self.log.pack(fill='both', expand=True, padx=10, pady=(0, 8))
-        for tag, col in (('accepted', GREEN), ('rejected', RED),
+        for tag, col in (('accepted', GREEN), ('rejected', RED), ('ignored', DIM),
                          ('prompt', AMBER), ('safety', RED), ('state', DIM)):
             self.log.tag_config(tag, foreground=col)
 
@@ -251,7 +280,6 @@ class App:
         root.bind('<Key>', self.on_key)
         root.after(40, self.loop)
 
-    # -------------------------------------------------------------- input
     def now(self):
         return int((time.time() - self.t0) * 1000)
 
@@ -269,6 +297,8 @@ class App:
                 self.push('Guard door closed', 'state')
         elif k == 'r':
             self.render_events(self.fsm.reset(t))
+        elif k == 'w' and self.ptt:
+            self.render_events(self.fsm.manual_wake(t))
         elif k == 'q':
             self.listener.running = False
             self.root.destroy()
@@ -294,8 +324,12 @@ class App:
                 self.oled1.config(text=ev.label or 'SAFETY')
                 self.oled2.config(text=ev.message[:34])
             self.events.append(ev)
+            if ev.kind != 'state' or ev.outcome in ('wake', 'wake_manual', 'cooldown',
+                                                     'cooldown_end', 'window_timeout'):
+                txt2, kind = describe_outcome(ev)
+                col = {'ok': GREEN, 'wait': AMBER, 'bad': RED, 'safety': RED}.get(kind, DIM)
+                self.outcome.config(text='Outcome: ' + txt2, fg=col)
 
-    # -------------------------------------------------------------- loop
     def loop(self):
         if self.listener.error:
             self.push(f'AUDIO ERROR: {self.listener.error}', 'safety')
@@ -303,20 +337,29 @@ class App:
 
         self.render_events(self.fsm.tick(self.now()))
 
-        drained = 0
-        while not self.q.empty() and drained < 6:
-            label, conf, ms, level, top3 = self.q.get()
+        # Process everything queued, but only paint the newest result.
+        latest = None
+        while True:
+            try:
+                latest_item = self.q.get_nowait()
+            except queue.Empty:
+                break
+            label, conf, ms, level, top3 = latest_item
             self.latencies.append(ms)
-            self.level = level
-            drained += 1
-            self.heard.config(text=label.upper() if conf >= 0.5 else '\u2014')
-            self.draw_conf(conf)
-            self.conf_txt.config(text=f'confidence {conf:.2f}   \u00b7   threshold '
-                                      f'{self.fsm.cfg.conf_threshold:.2f}   \u00b7   '
-                                      f'inference {ms:.0f} ms')
-            self.top3.config(text='top 3: ' + '  |  '.join(
-                f'{name} {score:.2f}' for name, score in top3))
             self.render_events(self.fsm.feed(label, conf, self.now()))
+            latest = latest_item
+
+        if latest:
+            label, conf, ms, level, top3 = latest
+            self.level = level
+            thr = self.fsm.cfg.conf_threshold
+            htxt, hkind = describe_heard(label, conf, thr, self.fsm.state.value)
+            self.heard.config(text=htxt, fg={'heard': FG, 'uncertain': AMBER,
+                                             'blocked': RED}.get(hkind, DIM))
+            self.draw_conf(conf)
+            self.conf_txt.config(text=f'confidence {conf:.2f}   ·   threshold {thr:.2f}   '
+                                      f'·   inference {ms:.0f} ms')
+            self.top3_txt.config(text='   '.join(f'{n} {p:.2f}' for n, p in top3))
 
         self.draw_level()
         self.render_panel()
@@ -336,7 +379,6 @@ class App:
         c = self.level_c
         w_total = max(c.winfo_width(), 1)
         c.delete('all')
-        # 0.25 full scale: anything under ~0.05 is too quiet to classify reliably
         frac = min(self.level / 0.25, 1.0)
         colour = RED if self.level < 0.03 else (AMBER if self.level < 0.08 else GREEN)
         c.create_rectangle(0, 0, max(1, int(w_total * frac)), 8, fill=colour, width=0)
@@ -385,46 +427,78 @@ class App:
             arr = np.array(self.latencies[-200:])
             acc = sum(1 for e in self.events if e.kind == 'accepted')
             rej = sum(1 for e in self.events if e.kind == 'rejected')
-            self.stats.config(text=f'inference p95 {np.percentile(arr, 95):.0f} ms   \u00b7   '
-                                   f'windows {len(self.latencies)}   \u00b7   '
-                                   f'accepted {acc}   \u00b7   rejected {rej}   \u00b7   '
+            self.stats.config(text=f'inference p95 {np.percentile(arr, 95):.0f} ms   ·   '
+                                   f'windows {len(self.latencies)}   ·   '
+                                   f'accepted {acc}   ·   rejected {rej}   ·   '
+                                   f'dropped audio blocks {self.listener.dropped}   ·   '
                                    f'uptime {int(time.time()-self.t0)} s')
+
+
+def load_infer():
+    """Load model + labels, check they agree, return (labels, infer(np)->probs).
+    Shared by live_demo.py and live_demo_hw.py so both use the same signal path."""
+    if not os.path.exists(MODEL_PATH):
+        sys.exit(f'Model not found at {MODEL_PATH}\nRun: python tools/train_model.py')
+    labels = json.load(open(LABELS_PATH))
+    print('loading model...')
+    import tensorflow as tf
+    from tensorflow import keras
+    model = keras.models.load_model(MODEL_PATH)
+    n_out = int(model.output_shape[-1])
+    if n_out != len(labels):
+        sys.exit(f'labels.json has {len(labels)} entries but the model outputs {n_out}. '
+                 f'Retrain or fix models/labels.json.')
+
+    @tf.function(reduce_retracing=True)
+    def infer(x):
+        return model(x, training=False)
+
+    infer(tf.zeros((1,) + tuple(INPUT_SHAPE), tf.float32))          # warm-up / trace once
+    return labels, (lambda x: infer(tf.constant(x)).numpy())
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--threshold', type=float, default=0.85,
-                    help='confidence threshold; lower it if the model is under-trained')
+    ap.add_argument('--threshold', type=float, default=0.70,
+                    help='confidence threshold on the SMOOTHED probability')
     ap.add_argument('--device', type=int, default=None, help='input device index')
-    ap.add_argument('--gain', type=float, default=1.0,
-                    help='linear microphone gain before shared preprocessing')
-    ap.add_argument('--dump', metavar='DIR',
-                    help='save one-second live windows to this directory')
     ap.add_argument('--list-devices', action='store_true')
+    ap.add_argument('--gain', type=float, default=1.0, help='software mic gain')
+    ap.add_argument('--norm', choices=['none', 'peak', 'rms'], default='none',
+                    help='per-window normalisation; must match how training clips were scaled')
+    ap.add_argument('--stride-ms', type=int, default=100, help='hop between classifications')
+    ap.add_argument('--smooth', type=int, default=3, help='average probabilities over N windows')
+    ap.add_argument('--votes', type=int, default=Config.vote_n,
+                    help='N of the last 5 windows that must agree (default 3, matches firmware)')
+    ap.add_argument('--cmd-window-ms', type=int, default=Config.cmd_window_ms,
+                    help='how long the system listens for a command after the wake word')
+    ap.add_argument('--confirm-ms', type=int, default=Config.confirm_timeout_ms,
+                    help='how long CONFIRM/CANCEL is accepted after a START/RESUME prompt')
+    ap.add_argument('--ptt', action='store_true',
+                    help='allow key W as push-to-talk wake (logged as manual wake, off by default)')
+    ap.add_argument('--dump', default=None, metavar='DIR',
+                    help='save the 1 s windows the model reacted to, as wav files')
     args = ap.parse_args()
 
     if args.list_devices:
         print(sd.query_devices())
         return
 
-    if not os.path.exists(MODEL_PATH):
-        sys.exit(f'Model not found at {MODEL_PATH}\nRun: python tools/train_model.py')
+    labels, infer_np = load_infer()
+    print(f'ready - threshold {args.threshold:.2f}, {len(labels)} classes, '
+          f'stride {args.stride_ms} ms, smoothing {args.smooth}')
 
-    labels = json.load(open(LABELS_PATH))
-    print('loading model...')
-    from tensorflow import keras
-    model = keras.models.load_model(MODEL_PATH)
-    print(f'ready - threshold {args.threshold:.2f}, {len(labels)} classes')
-
-    q = queue.Queue(maxsize=4)
-    fsm = IntentFSM(cfg=Config(conf_threshold=args.threshold))
-    listener = Listener(model, labels, q, device=args.device,
-                        gain=args.gain, dump_dir=args.dump)
-    listener.infer(np.zeros((1,) + INPUT_SHAPE, np.float32))
+    q = queue.Queue()
+    fsm = IntentFSM(cfg=Config(conf_threshold=args.threshold, vote_n=args.votes,
+                               cmd_window_ms=args.cmd_window_ms,
+                               confirm_timeout_ms=args.confirm_ms))
+    listener = Listener(infer_np, labels, q, device=args.device,
+                        gain=args.gain, norm=args.norm, stride_ms=args.stride_ms,
+                        smooth=args.smooth, dump_dir=args.dump)
     listener.start()
 
     root = tk.Tk()
-    App(root, fsm, q, listener)
+    App(root, fsm, q, listener, ptt=args.ptt)
     root.mainloop()
     listener.running = False
 

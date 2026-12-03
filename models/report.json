@@ -1,199 +1,385 @@
 {
-  "test_accuracy": 0.8537477148080439,
-  "n_clips": 2736,
+  "created": "2026-12-03T00:58:48",
+  "speaker_independent": true,
+  "split_mode": "speaker",
+  "test_accuracy": 0.5553470919324578,
+  "validation_accuracy": 0.4387550200803213,
+  "n_clips": 2034,
+  "n_noise_windows": 961,
   "speakers": [
-    "archit",
-    "sil"
+    "kushagra",
+    "nalin",
+    "pawan",
+    "uday"
   ],
-  "per_class": {
+  "train_speakers": [
+    "pawan",
+    "uday"
+  ],
+  "validation_speakers": [
+    "nalin"
+  ],
+  "held_out": [
+    "kushagra"
+  ],
+  "split_counts": {
     "_silence": {
-      "support": 45,
-      "recall": 0.8889
+      "train": 673,
+      "validation": 144,
+      "test": 144
     },
     "_unknown": {
-      "support": 91,
-      "recall": 0.7912
+      "train": 78,
+      "validation": 111,
+      "test": 36
     },
     "cancel": {
-      "support": 42,
-      "recall": 0.8095
+      "train": 80,
+      "validation": 80,
+      "test": 40
     },
     "confirm": {
-      "support": 38,
-      "recall": 0.7632
+      "train": 80,
+      "validation": 80,
+      "test": 39
     },
     "faster": {
-      "support": 39,
-      "recall": 0.7692
+      "train": 80,
+      "validation": 78,
+      "test": 38
     },
     "halt": {
-      "support": 44,
-      "recall": 0.8864
+      "train": 75,
+      "validation": 80,
+      "test": 39
     },
     "hey_machina": {
-      "support": 69,
-      "recall": 0.9275
+      "train": 80,
+      "validation": 104,
+      "test": 39
     },
     "pause": {
-      "support": 45,
-      "recall": 0.8667
+      "train": 80,
+      "validation": 80,
+      "test": 40
     },
     "resume": {
-      "support": 47,
-      "recall": 0.8936
+      "train": 80,
+      "validation": 79,
+      "test": 40
     },
     "slower": {
-      "support": 39,
-      "recall": 0.8718
+      "train": 80,
+      "validation": 80,
+      "test": 40
     },
     "start": {
-      "support": 48,
-      "recall": 0.9167
+      "train": 80,
+      "validation": 80,
+      "test": 38
     }
   },
+  "train_original": 1466,
+  "train_augmented": 1586,
+  "augment_copies": 2,
+  "seed": 42,
+  "per_class": {
+    "_silence": {
+      "support": 144,
+      "precision": 0.8377,
+      "recall": 0.8958,
+      "f1": 0.8658
+    },
+    "_unknown": {
+      "support": 36,
+      "precision": 0.1655,
+      "recall": 0.6667,
+      "f1": 0.2652
+    },
+    "cancel": {
+      "support": 40,
+      "precision": 1.0,
+      "recall": 0.25,
+      "f1": 0.4
+    },
+    "confirm": {
+      "support": 39,
+      "precision": 0.8,
+      "recall": 0.1026,
+      "f1": 0.1818
+    },
+    "faster": {
+      "support": 38,
+      "precision": 0.9167,
+      "recall": 0.2895,
+      "f1": 0.44
+    },
+    "halt": {
+      "support": 39,
+      "precision": 0.7917,
+      "recall": 0.4872,
+      "f1": 0.6032
+    },
+    "hey_machina": {
+      "support": 39,
+      "precision": 0.3704,
+      "recall": 0.7692,
+      "f1": 0.5
+    },
+    "pause": {
+      "support": 40,
+      "precision": 0.5714,
+      "recall": 0.8,
+      "f1": 0.6667
+    },
+    "resume": {
+      "support": 40,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "slower": {
+      "support": 40,
+      "precision": 0.8,
+      "recall": 0.5,
+      "f1": 0.6154
+    },
+    "start": {
+      "support": 38,
+      "precision": 0.85,
+      "recall": 0.4474,
+      "f1": 0.5862
+    }
+  },
+  "threshold_sweep": [
+    {
+      "threshold": 0.5,
+      "background_clips": 180,
+      "command_clips": 353,
+      "false_accepts": 3,
+      "false_accept_rate": 0.0167,
+      "wrong_command_accepts": 6,
+      "wrong_command_rate": 0.017,
+      "correct_accepts": 54,
+      "false_rejects": 299,
+      "false_reject_rate": 0.847
+    },
+    {
+      "threshold": 0.6,
+      "background_clips": 180,
+      "command_clips": 353,
+      "false_accepts": 1,
+      "false_accept_rate": 0.0056,
+      "wrong_command_accepts": 0,
+      "wrong_command_rate": 0.0,
+      "correct_accepts": 31,
+      "false_rejects": 322,
+      "false_reject_rate": 0.9122
+    },
+    {
+      "threshold": 0.7,
+      "background_clips": 180,
+      "command_clips": 353,
+      "false_accepts": 0,
+      "false_accept_rate": 0.0,
+      "wrong_command_accepts": 0,
+      "wrong_command_rate": 0.0,
+      "correct_accepts": 17,
+      "false_rejects": 336,
+      "false_reject_rate": 0.9518
+    },
+    {
+      "threshold": 0.8,
+      "background_clips": 180,
+      "command_clips": 353,
+      "false_accepts": 0,
+      "false_accept_rate": 0.0,
+      "wrong_command_accepts": 0,
+      "wrong_command_rate": 0.0,
+      "correct_accepts": 8,
+      "false_rejects": 345,
+      "false_reject_rate": 0.9773
+    },
+    {
+      "threshold": 0.85,
+      "background_clips": 180,
+      "command_clips": 353,
+      "false_accepts": 0,
+      "false_accept_rate": 0.0,
+      "wrong_command_accepts": 0,
+      "wrong_command_rate": 0.0,
+      "correct_accepts": 5,
+      "false_rejects": 348,
+      "false_reject_rate": 0.9858
+    },
+    {
+      "threshold": 0.9,
+      "background_clips": 180,
+      "command_clips": 353,
+      "false_accepts": 0,
+      "false_accept_rate": 0.0,
+      "wrong_command_accepts": 0,
+      "wrong_command_rate": 0.0,
+      "correct_accepts": 3,
+      "false_rejects": 350,
+      "false_reject_rate": 0.9915
+    },
+    {
+      "threshold": 0.95,
+      "background_clips": 180,
+      "command_clips": 353,
+      "false_accepts": 0,
+      "false_accept_rate": 0.0,
+      "wrong_command_accepts": 0,
+      "wrong_command_rate": 0.0,
+      "correct_accepts": 1,
+      "false_rejects": 352,
+      "false_reject_rate": 0.9972
+    }
+  ],
   "confusion_matrix": [
     [
-      40,
-      2,
+      129,
+      5,
       0,
-      0,
-      0,
-      0,
-      0,
-      0,
+      1,
       0,
       2,
+      3,
+      2,
+      1,
+      0,
       1
     ],
     [
-      1,
-      72,
-      1,
-      4,
-      2,
-      4,
-      2,
+      6,
+      24,
+      0,
+      0,
+      0,
+      0,
+      3,
+      0,
       0,
       1,
-      1,
-      3
+      2
     ],
     [
+      1,
+      20,
+      10,
       0,
-      2,
-      34,
-      1,
-      1,
-      1,
-      2,
       0,
-      1,
+      0,
+      9,
+      0,
+      0,
       0,
       0
     ],
     [
+      1,
+      28,
+      0,
+      4,
       0,
       1,
-      1,
-      29,
-      0,
-      1,
-      0,
-      0,
-      2,
       3,
-      1
+      1,
+      0,
+      1,
+      0
     ],
     [
+      2,
+      21,
+      0,
+      0,
+      11,
       0,
       0,
       4,
       0,
+      0,
+      0
+    ],
+    [
+      2,
+      7,
+      0,
+      0,
+      0,
+      19,
+      2,
+      9,
+      0,
+      0,
+      0
+    ],
+    [
+      2,
+      5,
+      0,
+      0,
+      0,
+      2,
       30,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      4,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      32,
+      0,
+      2,
+      0
+    ],
+    [
+      1,
+      13,
+      0,
+      0,
+      0,
+      0,
+      24,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
       3,
-      0,
-      0,
-      0,
-      2,
-      0
-    ],
-    [
+      10,
       0,
       0,
       0,
       0,
-      1,
-      39,
-      0,
-      0,
-      0,
-      1,
-      3
-    ],
-    [
-      1,
-      0,
-      1,
-      0,
-      0,
-      0,
-      64,
-      0,
-      1,
-      1,
-      1
-    ],
-    [
-      1,
-      1,
-      0,
-      1,
-      0,
-      2,
-      1,
-      39,
-      0,
-      0,
-      0
-    ],
-    [
-      0,
-      1,
-      0,
-      1,
-      0,
-      0,
+      5,
       2,
       0,
-      42,
-      1,
+      20,
       0
     ],
     [
-      1,
-      1,
-      0,
-      0,
-      1,
-      1,
-      0,
-      1,
-      0,
-      34,
-      0
-    ],
-    [
-      0,
-      0,
-      0,
-      0,
-      0,
-      1,
       3,
+      10,
       0,
       0,
+      1,
       0,
-      44
+      2,
+      5,
+      0,
+      0,
+      17
     ]
   ],
   "labels": [
@@ -208,5 +394,11 @@
     "resume",
     "slower",
     "start"
-  ]
+  ],
+  "comparison_with_previous": {
+    "previous_test_accuracy": 0.40512820512820513,
+    "new_test_accuracy": 0.5553470919324578,
+    "same_test_speakers_and_mode": false
+  },
+  "note": "Measured on the test split above. Project accuracy targets are goals, not results."
 }

@@ -1,91 +1,451 @@
 [
   {
-    "t": 1100,
+    "t": 4802,
     "state": "IDLE",
     "kind": "ignored",
     "label": "hey_machina",
-    "confidence": 0.544,
+    "confidence": 0.394,
     "outcome": "low_confidence_wake",
     "message": "Wake confidence below threshold"
   },
   {
-    "t": 1200,
+    "t": 4802,
     "state": "IDLE",
     "kind": "ignored",
     "label": "hey_machina",
-    "confidence": 0.753,
+    "confidence": 0.435,
     "outcome": "low_confidence_wake",
     "message": "Wake confidence below threshold"
   },
   {
-    "t": 1300,
+    "t": 4904,
     "state": "IDLE",
     "kind": "ignored",
     "label": "hey_machina",
-    "confidence": 0.689,
+    "confidence": 0.552,
     "outcome": "low_confidence_wake",
     "message": "Wake confidence below threshold"
   },
   {
-    "t": 1400,
+    "t": 4999,
     "state": "IDLE",
     "kind": "ignored",
     "label": "hey_machina",
-    "confidence": 0.659,
+    "confidence": 0.591,
     "outcome": "low_confidence_wake",
     "message": "Wake confidence below threshold"
   },
   {
-    "t": 1500,
+    "t": 5099,
     "state": "IDLE",
     "kind": "ignored",
     "label": "hey_machina",
-    "confidence": 0.694,
+    "confidence": 0.652,
     "outcome": "low_confidence_wake",
     "message": "Wake confidence below threshold"
   },
   {
-    "t": 1600,
+    "t": 5194,
     "state": "IDLE",
     "kind": "ignored",
     "label": "hey_machina",
-    "confidence": 0.72,
+    "confidence": 0.65,
     "outcome": "low_confidence_wake",
     "message": "Wake confidence below threshold"
   },
   {
-    "t": 1700,
+    "t": 5288,
     "state": "IDLE",
     "kind": "ignored",
     "label": "hey_machina",
-    "confidence": 0.616,
+    "confidence": 0.471,
     "outcome": "low_confidence_wake",
     "message": "Wake confidence below threshold"
   },
   {
-    "t": 1800,
+    "t": 5716,
     "state": "IDLE",
     "kind": "ignored",
     "label": "hey_machina",
-    "confidence": 0.579,
+    "confidence": 0.511,
     "outcome": "low_confidence_wake",
     "message": "Wake confidence below threshold"
   },
   {
-    "t": 1900,
+    "t": 5818,
     "state": "IDLE",
     "kind": "ignored",
     "label": "hey_machina",
-    "confidence": 0.499,
+    "confidence": 0.634,
     "outcome": "low_confidence_wake",
     "message": "Wake confidence below threshold"
   },
   {
-    "t": 2000,
+    "t": 5914,
     "state": "IDLE",
     "kind": "ignored",
     "label": "hey_machina",
-    "confidence": 0.447,
+    "confidence": 0.621,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 6009,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.471,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 6304,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.467,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 6397,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.341,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 6492,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.274,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 6587,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.228,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 6683,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.211,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 8696,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.243,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 8805,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.212,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 8905,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.201,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 9391,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.247,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 9486,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.324,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 9576,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.358,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 9679,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.397,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 9775,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.369,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 10407,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.205,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 11705,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.153,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 11803,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.173,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 11898,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.227,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 11993,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.293,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 12091,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.344,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 12187,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.332,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 12284,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.259,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 12620,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.309,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 12714,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.276,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 15403,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.237,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 15498,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.248,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 16506,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.167,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 17226,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.296,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 17275,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.327,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 18906,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.413,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 19002,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.382,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 19099,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.37,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 19290,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.191,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 20782,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.24,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 20878,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.295,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 21591,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.244,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 21678,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.195,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 22980,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.242,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 23124,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.232,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 23180,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.221,
     "outcome": "low_confidence_wake",
     "message": "Wake confidence below threshold"
   }

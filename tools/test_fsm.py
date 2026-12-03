@@ -78,9 +78,10 @@ for i, label in enumerate(('hey_machina', 'halt', 'faster', 'pause', 'resume')):
 check('five distinct labels never reach quorum', f.state is State.IDLE)
 
 f = IntentFSM()
-for i, label in enumerate(('hey_machina', 'halt', 'hey_machina')):
+seq = ['hey_machina'] * (f.cfg.vote_n - 1) + ['halt', 'hey_machina']
+for i, label in enumerate(seq):
     f.feed(label, HI, 1000 + i * 10)
-check('two matching votes within five windows reach quorum',
+check('N matching votes within five windows reach quorum',
       f.state is State.LISTENING)
 
 # ---------------------------------------------------------------- layer 4

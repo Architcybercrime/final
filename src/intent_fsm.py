@@ -55,7 +55,7 @@ class Tone(Enum):
 @dataclass
 class Config:
     conf_threshold: float = 0.85
-    vote_n: int = 2
+    vote_n: int = 3          # must match firmware config.h VOTE_N (tests enforce)
     vote_m: int = 5
     cmd_window_ms: int = 3000
     confirm_timeout_ms: int = 3000
@@ -65,6 +65,7 @@ class Config:
     speed_min: int = 1
     speed_max: int = 5
     speed_default: int = 3
+    ignored_log_gap_ms: int = 1000   # throttle for 'ignored' audit events
 
 
 @dataclass
@@ -106,6 +107,7 @@ class IntentFSM:
         self._state_entered_ms = 0
         self._refractory_until_ms = 0
         self.log = []                  # audit trail
+        self._last_ignored_ms = -10**9
 
     # ------------------------------------------------------------ helpers
     def _goto(self, state, now_ms):
@@ -118,6 +120,28 @@ class IntentFSM:
                    'outcome': ev.outcome or ev.kind, 'message': ev.message}
         self.log.append(ev_dict)
         return ev
+
+    def _ignored(self, now_ms, label, conf, reason, message):
+        """Audit an input that was heard but takes no action. Throttled so a
+        sustained sound cannot flood the log or the UI."""
+        if now_ms - self._last_ignored_ms < self.cfg.ignored_log_gap_ms:
+            return []
+        self._last_ignored_ms = now_ms
+        return [self._emit(Event('ignored', label, message, None, conf, reason), now_ms)]
+
+    def manual_wake(self, now_ms=0):
+        """Push-to-talk wake (operator key press), used only when the demo is
+        started with --ptt. Opens the listening window exactly like the wake
+        word, goes through no actuation path, and CANNOT override E-stop,
+        lockout, cooldown or the refractory period."""
+        if self.estop_tripped or self.state is not State.IDLE \
+                or now_ms < self._refractory_until_ms:
+            return [self._emit(Event('rejected', WAKE, 'Manual wake refused',
+                                     Tone.REJECT, 0.0, 'manual_wake_refused'), now_ms)]
+        self._goto(State.LISTENING, now_ms)
+        self.votes.clear()
+        return [self._emit(Event('state', WAKE, 'Listening... (manual wake)',
+                                 Tone.PROMPT, 1.0, 'wake_manual'), now_ms)]
 
     def _reject(self, now_ms, label, conf, reason, message):
         self.consecutive_rejects += 1
@@ -165,6 +189,20 @@ class IntentFSM:
             return [self._emit(Event('state', '', 'Reset - system armed',
                                      Tone.ACCEPT, 0.0, 'reset'), now_ms)]
         return []
+
+    def hardware_fault(self, message, now_ms=0):
+        """The ESP32 watchdog fired or the serial link went silent. Fail closed:
+        mirror 'motor off', drop any pending command, and require a fresh
+        wake -> command -> CONFIRM before anything can run again. Never restarts
+        motion by itself and does not clear an E-stop lockout."""
+        self.machine.motor_on = False
+        self.machine.relay_enable = False
+        self.pending = None
+        self.votes.clear()
+        if self.state in (State.LISTENING, State.AWAIT_CONFIRM):
+            self._goto(State.IDLE, now_ms)
+        return [self._emit(Event('safety', 'HARDWARE', message,
+                                 Tone.REJECT, 1.0, 'hardware_fault'), now_ms)]
 
     def set_interlock(self, is_open, now_ms=0):
         """Guard door. Opening it stops motion immediately."""
@@ -225,8 +263,8 @@ class IntentFSM:
             self.votes.append(None)
             if label == WAKE:
                 _LOGGER.debug('ignored low-confidence wake attempt: %.3f', confidence)
-                out.append(self._emit(Event('ignored', label, 'Wake confidence below threshold',
-                                            None, confidence, 'low_confidence_wake'), now_ms))
+                out += self._ignored(now_ms, label, confidence, 'low_confidence_wake',
+                                     'Wake confidence below threshold')
             return out
 
         # layer 3: N-of-M voting
@@ -248,8 +286,9 @@ class IntentFSM:
                 return [self._emit(Event('state', WAKE, 'Listening...',
                                          Tone.PROMPT, conf, 'wake'), now_ms)]
             _LOGGER.debug('ignored command before wake word: %s (%.3f)', label, conf)
-            return [self._emit(Event('ignored', label, 'Command ignored before wake word',
-                                     None, conf, 'command_before_wake'), now_ms)]
+            self.votes.clear()          # one ignored utterance -> one audit line
+            return self._ignored(now_ms, label, conf, 'command_before_wake',
+                                 'Command ignored before wake word')
 
         if self.state is State.LISTENING:
             if label == WAKE:
@@ -271,6 +310,11 @@ class IntentFSM:
                                         'Guard door open - refused')
                 self._goto(State.IDLE, now_ms)
                 return self._apply(cmd, conf, now_ms)
+            if label == self.pending:
+                # overlapping windows hear the same spoken word again right
+                # after the prompt: an echo, not a new word (no reject, no action)
+                self.votes.clear()
+                return []
             if label == 'cancel':
                 lbl = self.pending
                 self.pending = None

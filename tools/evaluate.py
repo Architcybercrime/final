@@ -15,7 +15,6 @@ Accuracy hides that. A DET curve shows the whole trade-off, so a threshold
 can be chosen deliberately rather than by default.
 """
 
-import glob
 import json
 import os
 import sys
@@ -31,31 +30,43 @@ WINDOW_S = 1.0
 STRIDE_S = 0.25
 
 
-def speaker_of(p):
-    return os.path.basename(p).split('_')[0]
+def load_test_entries():
+    """The TEST split recorded by train_model.py. Evaluating anything else would score
+    training data and inflate every number."""
+    path = os.path.join(OUT, 'split_manifest.json')
+    if not os.path.isfile(path):
+        sys.exit('models/split_manifest.json not found. Re-run tools/train_model.py (this '
+                 'evaluator only scores the held-out TEST split it recorded).')
+    return [e for e in json.load(open(path)) if e['split'] == 'test']
 
 
 def main():
     labels = json.load(open(os.path.join(OUT, 'labels.json')))
     report = json.load(open(os.path.join(OUT, 'report.json')))
-    held = set(report.get('held_out', []))
+    independent = bool(report.get('speaker_independent', False))
+    test = load_test_entries()
+    if not independent:
+        print('NOTE: report says speaker_independent=false (dev split). Numbers below use the '
+              'recorded test split but share voices with training: OPTIMISTIC.')
 
     from tensorflow import keras
     model = keras.models.load_model(os.path.join(OUT, 'kws_model.keras'))
 
-    # ---------------------------------------------------------- positives
-    root = 'data/raw' if os.path.isdir('data/raw') else 'data/augmented'
-    pos_files, pos_y = [], []
-    for li, lab in enumerate(labels):
-        if lab.startswith('_'):
+    # ---------------------------------------------------------- positives (test split only)
+    pos_files, pos_y, unk_files = [], [], []
+    for e in test:
+        lab = e['label']
+        if '#' in e['file']:
             continue
-        for f in glob.glob(os.path.join(root, lab, '*.wav')):
-            if not held or speaker_of(f) in held:
-                pos_files.append(f)
-                pos_y.append(li)
+        if lab == '_unknown':
+            unk_files.append(e['file'])
+        elif not lab.startswith('_'):
+            pos_files.append(e['file'])
+            pos_y.append(labels.index(lab))
     if not pos_files:
-        sys.exit('No positive clips found. Record data first.')
-    print(f'{len(pos_files)} command clips for FRR measurement')
+        sys.exit('No test-split command clips. Record more data (docs/DATA_COLLECTION.md).')
+    print(f'{len(pos_files)} test command clips for FRR measurement '
+          f'({len(unk_files)} test _unknown clips)')
 
     X = np.stack([load_mfcc(f) for f in pos_files])[..., None]
     t0 = time.perf_counter()
@@ -65,31 +76,37 @@ def main():
     pos_pred = P.argmax(1)
     correct = pos_pred == np.array(pos_y)
 
-    # ---------------------------------------------------------- negatives
-    noise_files = glob.glob(os.path.join('data/raw/_noise', '*.wav'))
+    unk_conf = np.array([])
+    if unk_files:
+        U = model.predict(np.stack([load_mfcc(f) for f in unk_files])[..., None], verbose=0)
+        keep = [i for i, k in enumerate(U.argmax(1)) if not labels[k].startswith('_')]
+        unk_conf = U.max(1)[keep] if keep else np.array([])
+
+    # ---------------------------------------------------------- negatives: TEST noise windows only
+    from features import load_wave
     neg_conf = []
-    total_noise_s = 0.0
-    if noise_files:
-        import librosa
-        for nf in noise_files:
-            y, _ = librosa.load(nf, sr=SR, mono=True)
-            total_noise_s += len(y) / SR
-            step = int(STRIDE_S * SR)
-            win = int(WINDOW_S * SR)
-            chunks = [y[i:i + win] for i in range(0, max(1, len(y) - win), step)]
-            if not chunks:
-                continue
-            F = np.stack([mfcc(c) for c in chunks])[..., None]
-            Q = model.predict(F, verbose=0)
-            for row in Q:
-                k = int(row.argmax())
-                if not labels[k].startswith('_'):       # a command was predicted
-                    neg_conf.append(float(row[k]))
-                    
-        print(f'{total_noise_s/60:.1f} min of ambient audio scanned '
+    n_windows = 0
+    cache = {}
+    wins = [(e['file'].rsplit('#', 1)[0], int(e['file'].rsplit('#', 1)[1]))
+            for e in test if '#' in e['file']]
+    if wins:
+        F = []
+        for path, st in wins:
+            if path not in cache:
+                cache[path] = load_wave(path)
+            F.append(mfcc(cache[path][st:st + int(WINDOW_S * SR)]))
+        Q = model.predict(np.stack(F)[..., None], verbose=0)
+        n_windows = len(F)
+        for row in Q:
+            k = int(row.argmax())
+            if not labels[k].startswith('_'):           # a command was predicted
+                neg_conf.append(float(row[k]))
+    total_noise_s = n_windows * WINDOW_S
+    if n_windows:
+        print(f'{total_noise_s/60:.1f} min of held-out ambient audio scanned '
               f'({len(neg_conf)} command-like windows)')
     else:
-        print('WARNING: no data/raw/_noise/*.wav - false-accept rate cannot be measured.')
+        print('WARNING: no test-split noise windows - false-accept rate cannot be measured.')
 
     neg_conf = np.array(neg_conf) if neg_conf else np.array([])
     hours = max(total_noise_s / 3600.0, 1e-9)
@@ -102,12 +119,14 @@ def main():
         rows.append({'threshold': round(float(thr), 3),
                      'frr': round(frr, 4),
                      'false_accepts': fa,
-                     'fa_per_hour': round(fa / hours, 3) if neg_conf.size else None})
+                     'fa_per_hour': round(fa / hours, 3) if n_windows else None,
+                     'unknown_false_accepts': int((unk_conf >= thr).sum()),
+                     'n_unknown_clips': len(unk_files)})
 
     # operating point: lowest FRR that still keeps FA/hr under 0.5
     chosen = None
     for r in rows:
-        if r['fa_per_hour'] is not None and r['fa_per_hour'] < 0.5:
+        if r['fa_per_hour'] is not None and r['fa_per_hour'] < 0.5 and r['unknown_false_accepts'] == 0:
             chosen = r
             break
     if chosen is None:
@@ -117,7 +136,11 @@ def main():
     results = {
         'top1_accuracy': round(acc, 4),
         'n_command_clips': len(pos_files),
+        'speaker_independent': independent,
+        'n_unknown_clips': len(unk_files),
         'ambient_minutes_scanned': round(total_noise_s / 60, 2),
+        # a '< 0.5 false accepts/hour' claim needs ~6 h of clean held-out audio with zero events
+        'fa_per_hour_claim_supported': bool(hours >= 6.0),
         'inference_ms_per_clip': round(per_clip_ms, 2),
         'recommended_threshold': chosen,
         'sweep': rows,
@@ -161,6 +184,9 @@ def main():
     except Exception as e:
         print('plot skipped:', e)
 
+    if hours < 6.0:
+        print(f'\nCAUTION: only {total_noise_s/60:.1f} min of held-out noise: FA/hour is an '
+              'estimate, NOT evidence for the < 0.5/hour target (needs ~6 h).')
     print(f'\ntop-1 accuracy          {acc*100:.2f}%')
     print(f'inference per clip      {per_clip_ms:.1f} ms')
     print(f"recommended threshold   {chosen['threshold']:.2f} "
