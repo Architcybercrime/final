@@ -9,7 +9,7 @@ firmware source. **Not verified by this pass on the physical rig** - that needs 
 mic -> features.prepare -> DS-CNN -> smoothing(3) -> IntentFSM -> HardwareSync -> serial -> ESP32 -> pins
 ```
 
-| FSM result | Line sent (115200, newline) | ESP32 action | Pin(s) |
+| FSM result | Line sent (921600, newline) | ESP32 action | Pin(s) |
 |---|---|---|---|
 | START/RESUME accepted after CONFIRM | `RUN 1..5` (speed, default 3) | `motorRun(n)`: IN1 HIGH, IN2 LOW, PWM duty {90,130,165,205,255}, **then** relay ON | GPIO16, 17, 27 (PWM), 32 (relay, active LOW) |
 | HALT / PAUSE accepted | `STOP` | `motorOff()`: relay OFF **first**, PWM 0, IN1/IN2 LOW | 32, 27, 16, 17 |

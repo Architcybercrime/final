@@ -34,6 +34,7 @@ What changed vs the first version (why "it hears me but never reacts"):
 
 import argparse
 import collections
+import contextlib
 import json
 import math
 import os
@@ -83,14 +84,16 @@ class Listener(threading.Thread):
     """
 
     def __init__(self, infer, labels, out_q, device=None, gain=1.0, norm='none',
-                 stride_ms=100, smooth=3, dump_dir=None):
+                 stride_ms=100, smooth=3, dump_dir=None, source=None):
         super().__init__(daemon=True)
         self.infer, self.labels, self.out_q = infer, labels, out_q
         self.device, self.gain, self.norm = device, gain, norm
         self.stride_ms, self.dump_dir = stride_ms, dump_dir
         self.ring = np.zeros(CLIP_LEN, np.float32)
         self.hist = collections.deque(maxlen=max(1, smooth))
-        self.audio_q = queue.Queue()
+        # source: object with .audio_q of float32 chunks @16 kHz (the ESP32 mic); None = laptop mic
+        self.source = source
+        self.audio_q = source.audio_q if source is not None else queue.Queue()
         self.running = True
         self.error = None
         self.dropped = 0
@@ -134,11 +137,15 @@ class Listener(threading.Thread):
 
     def run(self):
         try:
-            rate = self._pick_rate()
-            blocksize = rate * self.stride_ms // 1000
-            with sd.InputStream(samplerate=rate, channels=1, dtype='float32',
-                                blocksize=blocksize, device=self.device,
-                                callback=self._cb):
+            if self.source is not None:
+                rate, stream = SR, contextlib.nullcontext()
+            else:
+                rate = self._pick_rate()
+                blocksize = rate * self.stride_ms // 1000
+                stream = sd.InputStream(samplerate=rate, channels=1, dtype='float32',
+                                        blocksize=blocksize, device=self.device,
+                                        callback=self._cb)
+            with stream:
                 while self.running:
                     try:
                         blocks = [self.audio_q.get(timeout=0.5)]

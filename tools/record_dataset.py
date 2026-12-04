@@ -49,7 +49,29 @@ def next_index(d, speaker):
     return len([f for f in os.listdir(d) if f.startswith(speaker + '_')]) + 1
 
 
+ESP32 = None      # set by --source esp32: the HardwareBridge streaming the INMP441
+
+
 def record(seconds):
+    if ESP32 is not None:
+        import queue as _q
+        import time as _t
+        while not ESP32.audio_q.empty():          # drop stale audio from before the ENTER key
+            try:
+                ESP32.audio_q.get_nowait()
+            except _q.Empty:
+                break
+        got, need, end = [], int(seconds * SR), _t.monotonic() + seconds + 2.0
+        n = 0
+        while n < need and _t.monotonic() < end:
+            ESP32.send('KA')
+            try:
+                c = ESP32.audio_q.get(timeout=0.2)
+            except _q.Empty:
+                continue
+            got.append(c); n += len(c)
+        x = np.concatenate(got) if got else np.zeros(0, np.float32)
+        return np.resize(x, need).astype(np.float32) if n else np.zeros(need, np.float32)
     a = sd.rec(int(seconds * SR), samplerate=SR, channels=1, dtype='float32')
     sd.wait()
     return a.reshape(-1)
@@ -112,9 +134,25 @@ def main():
     ap.add_argument('--unknown-reps', type=int, default=2)
     ap.add_argument('--noise', action='store_true')
     ap.add_argument('--only', help='record a single label only')
+    ap.add_argument('--source', choices=['laptop', 'esp32'], default='laptop',
+                    help='esp32 = record through the INMP441 (use the SAME mic you demo with)')
+    ap.add_argument('--port', help='serial port of the ESP32, e.g. COM3 (with --source esp32)')
     args = ap.parse_args()
 
-    print(f"device: {sd.query_devices(kind='input')['name']}  @ {SR} Hz")
+    if args.source == 'esp32':
+        if not args.port:
+            ap.error('--source esp32 needs --port COM3')
+        global ESP32
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src'))
+        from hw_bridge import HardwareBridge
+        ESP32 = HardwareBridge(args.port)
+        ESP32.mic(True)
+        import atexit
+        atexit.register(lambda: (ESP32.mic(False), ESP32.close()))
+        print('recording through the INMP441 on', args.port)
+
+    if ESP32 is None:
+        print(f"device: {sd.query_devices(kind='input')['name']}  @ {SR} Hz")
 
     if args.noise:
         capture_noise(args.speaker)

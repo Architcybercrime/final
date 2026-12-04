@@ -1,0 +1,1172 @@
+[
+  {
+    "t": 2534,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "resume",
+    "confidence": 0.838,
+    "outcome": "command_before_wake",
+    "message": "Command ignored before wake word"
+  },
+  {
+    "t": 4687,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.403,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 4688,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.733,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 6645,
+    "state": "AWAIT_CONFIRM",
+    "kind": "prompt",
+    "label": "start",
+    "confidence": 0.555,
+    "outcome": "awaiting_confirm",
+    "message": "START - say CONFIRM"
+  },
+  {
+    "t": 9675,
+    "state": "IDLE",
+    "kind": "rejected",
+    "label": "start",
+    "confidence": 0.0,
+    "outcome": "confirm_timeout",
+    "message": "No confirmation - command discarded"
+  },
+  {
+    "t": 11044,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "start",
+    "confidence": 0.604,
+    "outcome": "command_before_wake",
+    "message": "Command ignored before wake word"
+  },
+  {
+    "t": 12710,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.324,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 15612,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.243,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 17508,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.242,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 17555,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.646,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 18987,
+    "state": "AWAIT_CONFIRM",
+    "kind": "prompt",
+    "label": "start",
+    "confidence": 0.759,
+    "outcome": "awaiting_confirm",
+    "message": "START - say CONFIRM"
+  },
+  {
+    "t": 20040,
+    "state": "AWAIT_CONFIRM",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.297,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 20227,
+    "state": "IDLE",
+    "kind": "accepted",
+    "label": "start",
+    "confidence": 0.619,
+    "outcome": "accepted",
+    "message": "Motor running at speed 3"
+  },
+  {
+    "t": 21708,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "start",
+    "confidence": 0.568,
+    "outcome": "command_before_wake",
+    "message": "Command ignored before wake word"
+  },
+  {
+    "t": 23076,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "resume",
+    "confidence": 0.621,
+    "outcome": "command_before_wake",
+    "message": "Command ignored before wake word"
+  },
+  {
+    "t": 24786,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "resume",
+    "confidence": 0.651,
+    "outcome": "command_before_wake",
+    "message": "Command ignored before wake word"
+  },
+  {
+    "t": 25265,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.69,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 26130,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.543,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 26224,
+    "state": "LISTENING",
+    "kind": "rejected",
+    "label": "cancel",
+    "confidence": 0.781,
+    "outcome": "nothing_pending",
+    "message": "Nothing to confirm"
+  },
+  {
+    "t": 28028,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "resume",
+    "confidence": 0.61,
+    "outcome": "command_before_wake",
+    "message": "Command ignored before wake word"
+  },
+  {
+    "t": 30893,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.252,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 30939,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.654,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 31854,
+    "state": "LISTENING",
+    "kind": "rejected",
+    "label": "cancel",
+    "confidence": 0.744,
+    "outcome": "nothing_pending",
+    "message": "Nothing to confirm"
+  },
+  {
+    "t": 31901,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "cancel",
+    "confidence": 0.588,
+    "outcome": "command_before_wake",
+    "message": "Command ignored before wake word"
+  },
+  {
+    "t": 34033,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "start",
+    "confidence": 0.602,
+    "outcome": "command_before_wake",
+    "message": "Command ignored before wake word"
+  },
+  {
+    "t": 34549,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.795,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 35490,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.488,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 35492,
+    "state": "LISTENING",
+    "kind": "rejected",
+    "label": "cancel",
+    "confidence": 0.683,
+    "outcome": "nothing_pending",
+    "message": "Nothing to confirm"
+  },
+  {
+    "t": 35492,
+    "state": "COOLDOWN",
+    "kind": "state",
+    "label": "",
+    "confidence": 0.0,
+    "outcome": "cooldown",
+    "message": "Too many rejects - cooling down"
+  },
+  {
+    "t": 45521,
+    "state": "IDLE",
+    "kind": "state",
+    "label": "",
+    "confidence": 0.0,
+    "outcome": "cooldown_end",
+    "message": "Cooldown over - listening again"
+  },
+  {
+    "t": 46681,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.247,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 46777,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.639,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 49891,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.283,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 51968,
+    "state": "AWAIT_CONFIRM",
+    "kind": "prompt",
+    "label": "resume",
+    "confidence": 0.645,
+    "outcome": "awaiting_confirm",
+    "message": "RESUME - say CONFIRM"
+  },
+  {
+    "t": 54975,
+    "state": "IDLE",
+    "kind": "rejected",
+    "label": "resume",
+    "confidence": 0.0,
+    "outcome": "confirm_timeout",
+    "message": "No confirmation - command discarded"
+  },
+  {
+    "t": 54977,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.383,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 55118,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.74,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 56533,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.517,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 56626,
+    "state": "AWAIT_CONFIRM",
+    "kind": "prompt",
+    "label": "resume",
+    "confidence": 0.574,
+    "outcome": "awaiting_confirm",
+    "message": "RESUME - say CONFIRM"
+  },
+  {
+    "t": 56673,
+    "state": "AWAIT_CONFIRM",
+    "kind": "rejected",
+    "label": "hey_machina",
+    "confidence": 0.627,
+    "outcome": "rejected_not_confirm",
+    "message": "Expected CONFIRM or CANCEL"
+  },
+  {
+    "t": 60888,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.255,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 60936,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.584,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 61971,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.48,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 62867,
+    "state": "AWAIT_CONFIRM",
+    "kind": "prompt",
+    "label": "resume",
+    "confidence": 0.789,
+    "outcome": "awaiting_confirm",
+    "message": "RESUME - say CONFIRM"
+  },
+  {
+    "t": 64379,
+    "state": "AWAIT_CONFIRM",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.301,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 64472,
+    "state": "AWAIT_CONFIRM",
+    "kind": "rejected",
+    "label": "hey_machina",
+    "confidence": 0.599,
+    "outcome": "rejected_not_confirm",
+    "message": "Expected CONFIRM or CANCEL"
+  },
+  {
+    "t": 64516,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.653,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 65462,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.494,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 65463,
+    "state": "LISTENING",
+    "kind": "rejected",
+    "label": "cancel",
+    "confidence": 0.668,
+    "outcome": "nothing_pending",
+    "message": "Nothing to confirm"
+  },
+  {
+    "t": 65463,
+    "state": "COOLDOWN",
+    "kind": "state",
+    "label": "",
+    "confidence": 0.0,
+    "outcome": "cooldown",
+    "message": "Too many rejects - cooling down"
+  },
+  {
+    "t": 75468,
+    "state": "IDLE",
+    "kind": "state",
+    "label": "",
+    "confidence": 0.0,
+    "outcome": "cooldown_end",
+    "message": "Cooldown over - listening again"
+  },
+  {
+    "t": 75471,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "resume",
+    "confidence": 0.62,
+    "outcome": "command_before_wake",
+    "message": "Command ignored before wake word"
+  },
+  {
+    "t": 77133,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "resume",
+    "confidence": 0.567,
+    "outcome": "command_before_wake",
+    "message": "Command ignored before wake word"
+  },
+  {
+    "t": 78213,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.325,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 78262,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.66,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 79304,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.545,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 81061,
+    "state": "AWAIT_CONFIRM",
+    "kind": "prompt",
+    "label": "resume",
+    "confidence": 0.614,
+    "outcome": "awaiting_confirm",
+    "message": "RESUME - say CONFIRM"
+  },
+  {
+    "t": 84105,
+    "state": "IDLE",
+    "kind": "rejected",
+    "label": "resume",
+    "confidence": 0.0,
+    "outcome": "confirm_timeout",
+    "message": "No confirmation - command discarded"
+  },
+  {
+    "t": 84107,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "resume",
+    "confidence": 0.89,
+    "outcome": "command_before_wake",
+    "message": "Command ignored before wake word"
+  },
+  {
+    "t": 85519,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.266,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 85566,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.746,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 87114,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.49,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 90063,
+    "state": "LISTENING",
+    "kind": "rejected",
+    "label": "confirm",
+    "confidence": 0.558,
+    "outcome": "nothing_pending",
+    "message": "Nothing to confirm"
+  },
+  {
+    "t": 90203,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "confirm",
+    "confidence": 0.556,
+    "outcome": "command_before_wake",
+    "message": "Command ignored before wake word"
+  },
+  {
+    "t": 93128,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "resume",
+    "confidence": 0.591,
+    "outcome": "command_before_wake",
+    "message": "Command ignored before wake word"
+  },
+  {
+    "t": 94136,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.334,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 94183,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.647,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 95171,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.472,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 95500,
+    "state": "LISTENING",
+    "kind": "rejected",
+    "label": "confirm",
+    "confidence": 0.562,
+    "outcome": "nothing_pending",
+    "message": "Nothing to confirm"
+  },
+  {
+    "t": 97318,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "resume",
+    "confidence": 0.613,
+    "outcome": "command_before_wake",
+    "message": "Command ignored before wake word"
+  },
+  {
+    "t": 99276,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "resume",
+    "confidence": 0.614,
+    "outcome": "command_before_wake",
+    "message": "Command ignored before wake word"
+  },
+  {
+    "t": 101206,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.223,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 105059,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "resume",
+    "confidence": 0.588,
+    "outcome": "command_before_wake",
+    "message": "Command ignored before wake word"
+  },
+  {
+    "t": 106778,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.275,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 106822,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.555,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 108206,
+    "state": "AWAIT_CONFIRM",
+    "kind": "prompt",
+    "label": "resume",
+    "confidence": 0.671,
+    "outcome": "awaiting_confirm",
+    "message": "RESUME - say CONFIRM"
+  },
+  {
+    "t": 109252,
+    "state": "AWAIT_CONFIRM",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.469,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 109537,
+    "state": "AWAIT_CONFIRM",
+    "kind": "rejected",
+    "label": "hey_machina",
+    "confidence": 0.701,
+    "outcome": "rejected_not_confirm",
+    "message": "Expected CONFIRM or CANCEL"
+  },
+  {
+    "t": 109537,
+    "state": "COOLDOWN",
+    "kind": "state",
+    "label": "",
+    "confidence": 0.0,
+    "outcome": "cooldown",
+    "message": "Too many rejects - cooling down"
+  },
+  {
+    "t": 119565,
+    "state": "IDLE",
+    "kind": "state",
+    "label": "",
+    "confidence": 0.0,
+    "outcome": "cooldown_end",
+    "message": "Cooldown over - listening again"
+  },
+  {
+    "t": 121152,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.499,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 121292,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.682,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 124338,
+    "state": "IDLE",
+    "kind": "state",
+    "label": "",
+    "confidence": 0.0,
+    "outcome": "window_timeout",
+    "message": "Listening window closed"
+  },
+  {
+    "t": 124942,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.267,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 125171,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.593,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 126574,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.49,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 127660,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.249,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 128953,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.483,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 132667,
+    "state": "IDLE",
+    "kind": "state",
+    "label": "",
+    "confidence": 0.0,
+    "outcome": "window_timeout",
+    "message": "Listening window closed"
+  },
+  {
+    "t": 133406,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.365,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 139506,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "cancel",
+    "confidence": 0.603,
+    "outcome": "command_before_wake",
+    "message": "Command ignored before wake word"
+  },
+  {
+    "t": 141801,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.431,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 141927,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.607,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 143772,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.406,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 144777,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.435,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 145803,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.387,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 147895,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.308,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 150022,
+    "state": "IDLE",
+    "kind": "accepted",
+    "label": "halt",
+    "confidence": 0.553,
+    "outcome": "accepted",
+    "message": "Motor halted, state cleared"
+  },
+  {
+    "t": 151033,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.545,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 151035,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.738,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 153962,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.314,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 154168,
+    "state": "IDLE",
+    "kind": "state",
+    "label": "",
+    "confidence": 0.0,
+    "outcome": "window_timeout",
+    "message": "Listening window closed"
+  },
+  {
+    "t": 156079,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.425,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 156188,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.6,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 157773,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.199,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 159192,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.513,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 161014,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.358,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 162467,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.242,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 164210,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.452,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 165780,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.287,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 167841,
+    "state": "AWAIT_CONFIRM",
+    "kind": "prompt",
+    "label": "resume",
+    "confidence": 0.644,
+    "outcome": "awaiting_confirm",
+    "message": "RESUME - say CONFIRM"
+  },
+  {
+    "t": 167951,
+    "state": "AWAIT_CONFIRM",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.377,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 169004,
+    "state": "AWAIT_CONFIRM",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.371,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 169177,
+    "state": "AWAIT_CONFIRM",
+    "kind": "rejected",
+    "label": "hey_machina",
+    "confidence": 0.658,
+    "outcome": "rejected_not_confirm",
+    "message": "Expected CONFIRM or CANCEL"
+  },
+  {
+    "t": 169239,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.61,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 172286,
+    "state": "IDLE",
+    "kind": "state",
+    "label": "",
+    "confidence": 0.0,
+    "outcome": "window_timeout",
+    "message": "Listening window closed"
+  },
+  {
+    "t": 174030,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "cancel",
+    "confidence": 0.568,
+    "outcome": "command_before_wake",
+    "message": "Command ignored before wake word"
+  },
+  {
+    "t": 175107,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.359,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 175113,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.562,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 177927,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.268,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 178259,
+    "state": "LISTENING",
+    "kind": "rejected",
+    "label": "confirm",
+    "confidence": 0.569,
+    "outcome": "nothing_pending",
+    "message": "Nothing to confirm"
+  },
+  {
+    "t": 178404,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.557,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 179585,
+    "state": "LISTENING",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.547,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 182573,
+    "state": "IDLE",
+    "kind": "state",
+    "label": "",
+    "confidence": 0.0,
+    "outcome": "window_timeout",
+    "message": "Listening window closed"
+  },
+  {
+    "t": 183438,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.287,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 185811,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "confirm",
+    "confidence": 0.678,
+    "outcome": "command_before_wake",
+    "message": "Command ignored before wake word"
+  },
+  {
+    "t": 186819,
+    "state": "IDLE",
+    "kind": "ignored",
+    "label": "hey_machina",
+    "confidence": 0.532,
+    "outcome": "low_confidence_wake",
+    "message": "Wake confidence below threshold"
+  },
+  {
+    "t": 186821,
+    "state": "LISTENING",
+    "kind": "state",
+    "label": "hey_machina",
+    "confidence": 0.653,
+    "outcome": "wake",
+    "message": "Listening..."
+  },
+  {
+    "t": 188351,
+    "state": "LISTENING",
+    "kind": "rejected",
+    "label": "confirm",
+    "confidence": 0.596,
+    "outcome": "nothing_pending",
+    "message": "Nothing to confirm"
+  },
+  {
+    "t": 188351,
+    "state": "COOLDOWN",
+    "kind": "state",
+    "label": "",
+    "confidence": 0.0,
+    "outcome": "cooldown",
+    "message": "Too many rejects - cooling down"
+  }
+]

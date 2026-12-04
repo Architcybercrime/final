@@ -12,13 +12,14 @@
 
 // ---------------------------------------------------------------- AUDIO
 // Recognition runs on the laptop microphone today (16 kHz mono, 1 s window).
-// INMP441 is NOT wired yet; these pins are the reserved plan for it.
+// INMP441 path: ESP32 streams audio over USB serial (MIC 1), laptop runs the model.
+// edge_actuator.ino carries the same pins/shift (USE_MIC); tests keep them in sync.
 #define SAMPLE_RATE        16000
 #define WINDOW_MS          1000
 #define STRIDE_MS           100   // laptop demo hop (live_demo.py --stride-ms)
-#define I2S_SCK_PIN         26    // BCLK  (planned)
-#define I2S_WS_PIN          25    // LRCL  (planned)
-#define I2S_SD_PIN          34    // DOUT  (planned, input-only pin)
+#define I2S_SCK_PIN         26    // BCLK  (INMP441)
+#define I2S_WS_PIN          25    // LRCL  (INMP441)
+#define I2S_SD_PIN          34    // DOUT  (INMP441, input-only pin)
 #define INMP441_SHIFT       11    // >> 11 to get int16, NOT 8
 
 // ---------------------------------------------------------------- RELAY (verified)
@@ -71,7 +72,7 @@
 #define COOLDOWN_MS        10000  // anti-babble mute period
 
 // ---------------------------------------------------------------- SYSTEM
-#define SERIAL_BAUD        115200
+#define SERIAL_BAUD        921600   // 115200 is too slow for 16 kHz audio (320 kbit/s)
 #define HOST_WATCHDOG_MS   1500   // motor stops if the laptop is silent this long
 
 // ---------------------------------------------------------------- CLASSES

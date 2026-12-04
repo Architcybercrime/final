@@ -9,6 +9,8 @@ import queue
 import threading
 import time
 
+from esp32_audio import FrameParser
+
 try:
     import serial
 except ImportError:          # lets tests import this module without pyserial
@@ -16,13 +18,17 @@ except ImportError:          # lets tests import this module without pyserial
 
 
 class HardwareBridge:
-    def __init__(self, port, baud=115200, boot_wait=2.0):
+    def __init__(self, port, baud=921600, boot_wait=2.0):
         # opening the port toggles DTR/RTS and resets a DevKit, so give it time to boot
         self.ser = serial.serial_for_url(port, baudrate=baud, timeout=0.1)
         self.events = queue.Queue()
         self.state = {'es': 0, 'il': 1, 'run': 0, 'latched': 0}
         self.seen_status = False
         self.last_status = None              # time.monotonic() of the last S line
+        self.parser = FrameParser()          # audio frames + text lines share this port
+        self.audio_q = queue.Queue()         # float32 chunks @16 kHz, filled while mic is on
+        self.mic_on = False
+        self.mic_error = None
         self._lock = threading.Lock()
         self.running = True
         threading.Thread(target=self._reader, daemon=True).start()
@@ -37,18 +43,34 @@ class HardwareBridge:
             pass
 
     def _reader(self):
-        buf = b''
         while self.running:
             try:
-                data = self.ser.read(128)
+                data = self.ser.read(max(1, min(4096, getattr(self.ser, 'in_waiting', 0))))
             except Exception:
                 break
             if not data:
                 continue
-            buf += data
-            while b'\n' in buf:
-                raw, buf = buf.split(b'\n', 1)
-                self._parse(raw.decode('ascii', 'ignore').strip())
+            self.feed(data)
+
+    def feed(self, data):
+        """Split raw serial bytes into audio chunks and text lines (also used by tests)."""
+        chunks, lines = self.parser.feed(data)
+        for c in chunks:
+            if self.audio_q.qsize() > 500:           # ~4 s: consumer is stuck, drop oldest
+                try:
+                    self.audio_q.get_nowait()
+                except queue.Empty:
+                    pass
+            self.audio_q.put(c)
+        for line in lines:
+            self._parse(line)
+
+    def mic(self, on):
+        """Start/stop the ESP32 audio stream. The board also stops it if the host goes silent."""
+        self.mic_on = bool(on)
+        if on:
+            self.parser.reset_stats()
+        self.send('MIC 1' if on else 'MIC 0')
 
     def _parse(self, line):
         p = line.split()
@@ -71,6 +93,8 @@ class HardwareBridge:
             self.events.put('RST')
         elif p[0] == 'WDOG':
             self.events.put('WDOG')
+        elif p[0] == 'MICERR':
+            self.mic_error = 'ESP32 could not start the I2S microphone'
 
     def status_age(self):
         """Seconds since the last S status line (inf if none has arrived)."""

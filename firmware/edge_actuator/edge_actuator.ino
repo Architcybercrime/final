@@ -7,11 +7,15 @@
  *   - Host watchdog  -> motor stops if the laptop goes silent for 1.5 s
  * The laptop only *requests* motion. The ESP32 may refuse.
  *
- * Serial protocol, 115200 baud, newline terminated.
+ * Serial protocol, 921600 baud, newline terminated.
  *   host -> ESP32:  PING | KA | WD 0/1 | RUN 0-5 | STOP | BEEP A/R/P/L/K
- *                   LED R/G/B/Y/X | OLED line1|line2
- *   ESP32 -> host:  READY | PONG | RST | WDOG | ERR
+ *                   LED R/G/B/Y/X | OLED line1|line2 | MIC 0/1
+ *   ESP32 -> host:  READY | PONG | RST | WDOG | ERR | MICERR
  *                   S <estop> <guard_open> <speed> <latched>   (every 200 ms)
+ *   MIC 1 streams INMP441 audio as binary frames mixed in with the text lines:
+ *     A5 5A | seq | n | n x int16 LE | xor      (16 kHz mono, n = 128; see src/esp32_audio.py)
+ *   Audio is OFF at boot, and switches itself off if the host is silent for 3 s.
+ *   Audio never actuates anything: the laptop decides, the safety rules stay in this loop.
  *
  * Test by hand in the Arduino Serial Monitor (set "Newline"): type  RUN 3
  * The host watchdog is OFF until the host sends "WD 1", so manual testing works.
@@ -26,6 +30,7 @@
 #define USE_OLED          1   // needs libs: "Adafruit SSD1306" + "Adafruit GFX". Set 0 to skip.
 #define USE_L298N         1   // 1: PWM speed through L298N.  0: relay switches the motor directly.
 #define RELAY_OFF_HIZ     0   // set 1 if the relay stays ON when its pin is driven HIGH
+#define USE_MIC           1   // INMP441 on I2S (SCK 26, WS 25, SD 34). Idle until the host sends MIC 1.
 #define LED_COMMON_ANODE  0   // set 1 if the RGB LED's long leg goes to 3V3 instead of GND
 
 #if USE_OLED
@@ -189,6 +194,105 @@ void motorRun(int speed) {
 static char    lineBuf[96];
 static uint8_t lineLen = 0;
 
+// ------------------------------------------------------------ INMP441 microphone (I2S)
+#if USE_MIC
+#include "driver/i2s.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "freertos/stream_buffer.h"
+
+static const uint8_t PIN_I2S_SCK = 26, PIN_I2S_WS = 25, PIN_I2S_SD = 34;
+#define MIC_SAMPLE_RATE    16000
+#define MIC_SHIFT          14     // 24-bit sample sits in the top of a 32-bit slot; >>14 = x4 over >>16 (11 clipped speech)
+#define MIC_FRAME_SAMPLES  128    // must match FRAME_SAMPLES in src/esp32_audio.py
+#define MIC_HOST_TIMEOUT   3000   // ms without any host line -> audio stops itself
+
+static volatile bool micOn = false;
+static bool micReady = false;
+static StreamBufferHandle_t micBuf = nullptr;
+static uint8_t micSeq = 0;
+
+static void micTask(void*) {
+  static int32_t raw[256];
+  static int16_t pcm[256];
+  float prevIn = 0, prevOut = 0;                       // 1-pole high-pass ~100 Hz: DC offset and low rumble
+  for (;;) {
+    if (!micOn) { vTaskDelay(pdMS_TO_TICKS(20)); continue; }
+    size_t got = 0;
+    i2s_read(I2S_NUM_0, raw, sizeof(raw), &got, pdMS_TO_TICKS(100));
+    int n = got / 4;
+    for (int i = 0; i < n; i++) {
+      float x = (float)(raw[i] >> MIC_SHIFT);
+      float y = x - prevIn + 0.96f * prevOut;
+      prevIn = x; prevOut = y;
+      if (y > 32767.f) y = 32767.f;
+      if (y < -32768.f) y = -32768.f;
+      pcm[i] = (int16_t)y;
+    }
+    if (n) xStreamBufferSend(micBuf, pcm, n * 2, 0);   // buffer full -> drop, never block
+  }
+}
+
+static bool micBegin() {
+  if (micReady) return true;
+  i2s_config_t cfg = {};
+  cfg.mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_RX);
+  cfg.sample_rate = MIC_SAMPLE_RATE;
+  cfg.bits_per_sample = I2S_BITS_PER_SAMPLE_32BIT;
+  cfg.channel_format = I2S_CHANNEL_FMT_ONLY_LEFT;      // L/R pin tied to GND = left slot
+  cfg.communication_format = I2S_COMM_FORMAT_STAND_I2S;
+  cfg.intr_alloc_flags = ESP_INTR_FLAG_LEVEL1;
+  cfg.dma_buf_count = 8;
+  cfg.dma_buf_len = 256;
+  cfg.use_apll = false;
+  i2s_pin_config_t pins = {};
+  pins.mck_io_num = I2S_PIN_NO_CHANGE;
+  pins.bck_io_num = PIN_I2S_SCK;
+  pins.ws_io_num = PIN_I2S_WS;
+  pins.data_out_num = I2S_PIN_NO_CHANGE;
+  pins.data_in_num = PIN_I2S_SD;
+  if (i2s_driver_install(I2S_NUM_0, &cfg, 0, NULL) != ESP_OK) return false;
+  if (i2s_set_pin(I2S_NUM_0, &pins) != ESP_OK) return false;
+  micBuf = xStreamBufferCreate(8192, 1);
+  if (!micBuf) return false;
+  xTaskCreatePinnedToCore(micTask, "mic", 4096, NULL, 1, NULL, 0);   // core 0; loop() runs on core 1
+  micReady = true;
+  return true;
+}
+
+static void micSet(bool on) {
+  if (on) {
+    if (!micBegin()) { Serial.println("MICERR"); return; }
+    i2s_zero_dma_buffer(I2S_NUM_0);
+    xStreamBufferReset(micBuf);
+    micOn = true;
+    Serial.println("MIC 1");
+  } else {
+    micOn = false;
+    if (micReady) Serial.println("MIC 0");
+  }
+}
+
+// Called every loop(): ship whole frames. Serial.write of one frame is a single call, so
+// frames never interleave with the text lines printed from this same loop.
+static void micPump() {
+  if (!micOn) return;
+  if (millis() - lastHostMs > MIC_HOST_TIMEOUT) { micOn = false; return; }
+  static int16_t chunk[MIC_FRAME_SAMPLES];
+  static uint8_t frame[4 + MIC_FRAME_SAMPLES * 2 + 1];
+  int guard = 4;                                        // bound the work done per loop pass
+  while (guard-- && xStreamBufferBytesAvailable(micBuf) >= sizeof(chunk)) {
+    xStreamBufferReceive(micBuf, chunk, sizeof(chunk), 0);
+    frame[0] = 0xA5; frame[1] = 0x5A; frame[2] = micSeq++; frame[3] = MIC_FRAME_SAMPLES;
+    memcpy(frame + 4, chunk, sizeof(chunk));
+    uint8_t x = 0;
+    for (size_t i = 2; i < sizeof(frame) - 1; i++) x ^= frame[i];
+    frame[sizeof(frame) - 1] = x;
+    Serial.write(frame, sizeof(frame));
+  }
+}
+#endif
+
 void handleLine(char* line) {
   lastHostMs = millis();
   char* cmd = strtok(line, " ");
@@ -215,6 +319,9 @@ void handleLine(char* line) {
     char c = arg[0]; if (c >= 'a' && c <= 'z') c -= 32;
     setLed(c);
   }
+#if USE_MIC
+  else if (!strcmp(cmd, "MIC")) micSet(arg && atoi(arg) != 0);
+#endif
   else if (!strcmp(cmd, "OLED") && arg) {
     char* bar = strchr(arg, '|');
     if (bar) { *bar = 0; showOled(arg, bar + 1); }
@@ -247,7 +354,8 @@ void setup() {
   pinMode(PIN_LED_R, OUTPUT); pinMode(PIN_LED_G, OUTPUT); pinMode(PIN_LED_B, OUTPUT);
   setLed('X');
 
-  Serial.begin(115200);
+  Serial.setTxBufferSize(4096);                      // room for audio frames (must precede begin)
+  Serial.begin(921600);
   btnEstop.begin(PIN_ESTOP);
   btnReset.begin(PIN_RESET);
   swGuard.begin(PIN_GUARD);
@@ -266,6 +374,9 @@ void setup() {
 void loop() {
   readSerial();
   updateBuzzer();
+#if USE_MIC
+  micPump();
+#endif
 
   // ---- E-stop: highest priority, handled before anything else
   if (btnEstop.update() && btnEstop.active) {

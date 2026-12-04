@@ -1,7 +1,8 @@
 """
 live_demo_hw.py - the live demo, now driving the real ESP32 hardware.
 
-    python demo/live_demo_hw.py --port COM5
+    python demo/live_demo_hw.py --port COM3
+    python demo/live_demo_hw.py --port COM3 --mic esp32     # INMP441 as the microphone
     python demo/live_demo_hw.py --port COM5 --no-voice      # keyboard-injected commands only
 
 Keys (click the window first): E/G/R/Q as before, plus injected recognition for backup:
@@ -76,6 +77,8 @@ def main():
     ap.add_argument('--threshold', type=float, default=0.80)
     ap.add_argument('--device', type=int, default=None)
     ap.add_argument('--no-voice', action='store_true')
+    ap.add_argument('--mic', choices=['laptop', 'esp32'], default='laptop',
+                    help='audio source: laptop microphone, or the INMP441 on the ESP32 (USB serial)')
     ap.add_argument('--votes', type=int, default=Config.vote_n,
                     help='N of last 5 windows that must agree (default 3 = firmware)')
     ap.add_argument('--cmd-window-ms', type=int, default=Config.cmd_window_ms)
@@ -89,17 +92,22 @@ def main():
     args = ap.parse_args()
 
     q = queue.Queue()
+    print('opening', args.port, '...')
+    bridge = HardwareBridge(args.port)
     if args.no_voice:
         listener = NullListener()
     else:
         labels, infer_np = load_infer()
+        source = None
+        if args.mic == 'esp32':
+            bridge.mic(True)
+            source = bridge
+            print('audio source: INMP441 on the ESP32 (streamed over USB serial)')
         listener = Listener(infer_np, labels, q, device=args.device, gain=args.gain,
                             norm=args.norm, stride_ms=args.stride_ms, smooth=args.smooth,
-                            dump_dir=args.dump)
+                            dump_dir=args.dump, source=source)
         listener.start()
 
-    print('opening', args.port, '...')
-    bridge = HardwareBridge(args.port)
     fsm = IntentFSM(cfg=Config(conf_threshold=args.threshold, vote_n=args.votes,
                                cmd_window_ms=args.cmd_window_ms,
                                confirm_timeout_ms=args.confirm_ms))
@@ -108,6 +116,7 @@ def main():
     HwApp(root, fsm, q, listener, bridge, ptt=args.ptt)
     root.mainloop()
     listener.running = False
+    bridge.mic(False)
     bridge.close()
     out = os.path.join(ROOT, 'models', 'demo_audit_log_hw.json')
     os.makedirs(os.path.dirname(out), exist_ok=True)
